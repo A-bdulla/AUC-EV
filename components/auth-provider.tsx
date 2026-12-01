@@ -124,8 +124,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) throw error
     },
     logout: async () => {
-      const { error } = await client.auth.signOut()
-      if (error) throw error
+      // Local sign-out clears the session cookie even if the network call fails.
+      await client.auth.signOut({ scope: 'local' }).catch(() => undefined)
       setAuthUser(null)
       await refreshProfile(null, { revalidate: false })
     },
