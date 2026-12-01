@@ -1,0 +1,138 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import useSWR from 'swr'
+import { Activity, BadgeHelp, BatteryCharging, Bell, CalendarDays, CarFront, ChevronDown, CircleHelp, Gauge, LogOut, MapPin, Settings, Users, Wallet, Zap, CreditCard, X } from 'lucide-react'
+import { AuthProvider, useAuth } from '@/components/auth-provider'
+import { DemoProvider, useDemo } from '@/components/demo-provider'
+import LoginPage from '@/components/pages/login-page'
+import FindChargersPage from '@/components/pages/find-chargers-page'
+import StationDetailPage from '@/components/pages/station-detail-page'
+import BookingsPage from '@/components/pages/bookings-page'
+import VehiclesPage from '@/components/pages/vehicles-page'
+import SettingsPage from '@/components/pages/settings-page'
+import OwnerDashboardPage from '@/components/pages/owner-dashboard-page'
+import OwnerStationsPage from '@/components/pages/owner-stations-page'
+import OwnerRegisterPage from '@/components/pages/owner-register-page'
+import OwnerCustomersPage from '@/components/pages/owner-customers-page'
+import AdminPage from '@/components/pages/admin-page'
+import { getNotifications, markNotificationRead } from '@/lib/data'
+import { createClient } from '@/lib/supabase/client'
+
+const driverLinks = [
+  { href: '/chargers', label: 'Find chargers', icon: MapPin },
+  { href: '/bookings', label: 'My bookings', icon: CalendarDays },
+  { href: '/vehicles', label: 'My vehicles', icon: CarFront },
+]
+const ownerLinks = [
+  { href: '/owner/dashboard', label: 'Overview', icon: Gauge },
+  { href: '/owner/stations', label: 'My stations', icon: BatteryCharging },
+  { href: '/owner/customers', label: 'Customers & staff', icon: Users },
+]
+const adminLinks = [
+  { href: '/admin/overview', label: 'Overview', icon: Gauge },
+  { href: '/admin/stations', label: 'Stations', icon: MapPin },
+  { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
+  { href: '/admin/bookings', label: 'Bookings', icon: CalendarDays },
+  { href: '/admin/users', label: 'Users', icon: Users },
+]
+
+function Shell() {
+  const path = usePathname()
+  const router = useRouter()
+  const { user, ready, logout } = useAuth()
+  const workspace = useDemo()
+  const [notice, setNotice] = useState('')
+  const [showNotifications, setShowNotifications] = useState(false)
+  const [profileMenu, setProfileMenu] = useState(false)
+  const notify = (message: string) => {
+    setNotice(message)
+    window.setTimeout(() => setNotice(''), 3800)
+  }
+  const { data: notifications = [], mutate: refreshNotifications } = useSWR(
+    user ? `notifications:${user.id}` : null,
+    getNotifications,
+    { revalidateOnFocus: true },
+  )
+
+  useEffect(() => {
+    if (!ready) return
+    if (!user && path !== '/login') router.replace('/login')
+    else if (user && path === '/') router.replace(user.role === 'admin' ? '/admin/overview' : user.role === 'owner' ? '/owner/dashboard' : '/chargers')
+  }, [ready, user, path, router])
+
+  useEffect(() => {
+    if (!user) return
+    const client = createClient()
+    const channel = client.channel(`notifications-${user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, (payload: { new: { type?: string; message?: string } }) => {
+        const notification = payload.new
+        void refreshNotifications()
+        void workspace.refresh()
+        if (notification.message) {
+          const type = notification.type?.toLowerCase() || ''
+          const message = notification.message
+          const toast = type.includes('cancel') && !message.toLowerCase().includes('cancel')
+            ? `Booking cancelled: ${message}`
+            : type.includes('booking') && (type.includes('created') || type.includes('new')) && !message.toLowerCase().includes('new booking')
+              ? `New booking: ${message}`
+              : message
+          notify(toast)
+        }
+      })
+      .subscribe()
+    return () => { void client.removeChannel(channel) }
+  }, [user?.id, refreshNotifications, workspace.refresh])
+
+  if (path === '/login') return <LoginPage/>
+  if (!ready || !user) return <div className="app-loading" aria-live="polite"><span className="loading-mark"><Zap size={17}/></span><span>Loading your AUC EV workspace…</span></div>
+
+  const owner = user.role === 'owner'
+  const admin = user.role === 'admin'
+  const links = admin ? adminLinks : owner ? ownerLinks : driverLinks
+  const firstName = user.name.split(' ')[0]
+  let content: React.ReactNode = null
+  if (admin) {
+    const section = path.split('/')[2] || 'overview'
+    content = <AdminPage section={section} notify={notify}/>
+  } else if (path === '/chargers') content = <FindChargersPage/>
+  else if (path.startsWith('/stations/')) content = <StationDetailPage notify={notify}/>
+  else if (path === '/bookings') content = <BookingsPage notify={notify}/>
+  else if (path === '/vehicles') content = <VehiclesPage notify={notify}/>
+  else if (path === '/settings') content = <SettingsPage notify={notify}/>
+  else if (path === '/owner/dashboard') content = <OwnerDashboardPage notify={notify}/>
+  else if (path === '/owner/stations') content = <OwnerStationsPage notify={notify}/>
+  else if (path === '/owner/register') content = <OwnerRegisterPage notify={notify}/>
+  else if (path === '/owner/customers') content = <OwnerCustomersPage notify={notify}/>
+  else content = owner ? <OwnerDashboardPage notify={notify}/> : <FindChargersPage/>
+
+  const title = admin ? 'Platform admin' : owner ? 'Station owner' : 'EV driver'
+  const homePath = admin ? '/admin/overview' : owner ? '/owner/dashboard' : '/chargers'
+  const unread = notifications.filter((notification) => !notification.read).length
+
+  return <div className="app-frame">
+    <aside className="sidebar">
+      <Link href={homePath} className="brand-lockup"><span className="brand-mark"><Zap size={19} fill="currentColor"/></span><span><b>AUC <i>EV</i></b><small>CHARGING NETWORK</small></span></Link>
+      <div className="nav-caption">WORKSPACE</div>
+      <div className="side-profile"><span className="avatar">{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span className="profile-copy"><strong>{title}</strong><span>{admin ? 'AUC EV network' : owner ? 'Live station operations' : 'Greater Cairo'}</span></span><span className="live-dot"/></div>
+      <nav className="side-nav" aria-label="Main navigation">{links.map((item) => <Link key={item.href} href={item.href} className={`nav-link ${path === item.href || (item.href === '/admin/overview' && path === '/admin') ? 'nav-active' : ''}`}><item.icon size={17}/><span>{item.label}</span>{path === item.href && <i/>}</Link>)}
+        {owner && <Link href="/owner/register" className={`nav-link ${path === '/owner/register' ? 'nav-active' : ''}`}><Wallet size={17}/><span>Register a station</span></Link>}
+      </nav>
+      <div className="side-separator"/>
+      <div className="sidebar-bottom"><button className={`nav-link settings-shortcut ${path === '/settings' ? 'nav-active' : ''}`} onClick={() => router.push('/settings')}><Settings size={17}/><span>Settings</span></button><div className="support-card"><span className="support-icon"><CircleHelp size={16}/></span><b>Need a hand?</b><span>Our charging team is here to help.</span><button className="outline-button" onClick={() => notify('Support: hello@aucev.example')}><BadgeHelp size={13}/> Contact support</button></div></div>
+    </aside>
+    <div className="main-area"><header className="topbar"><div className="crumb"><span>AUC EV</span><span className="crumb-slash">/</span><b>{admin ? 'Platform administration' : owner ? 'Partner workspace' : 'Driver workspace'}</b></div><div className="top-actions"><span className="network-status"><span className="live-dot"/> Live network</span>
+      <div className="notification-wrap"><button className="icon-button notification-button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={showNotifications} onClick={() => setShowNotifications(!showNotifications)}><Bell size={17}/>{unread > 0 && <span className="notification-count">{unread > 9 ? '9+' : unread}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-head"><div><b>Notifications</b><small>{unread} unread</small></div><button className="icon-button" aria-label="Close notifications" onClick={() => setShowNotifications(false)}><X size={15}/></button></div><div className="notification-items">{notifications.length ? notifications.slice(0, 10).map((item) => <button key={item.id} className={`notification-item ${item.read ? '' : 'unread'}`} onClick={async () => { try { await markNotificationRead(item.id); await refreshNotifications() } catch { notify('Could not mark the notification as read.') } }}><span className="notification-item-icon"><Activity size={14}/></span><span><b>{item.message}</b><small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.read && <i/>}</button>) : <div className="notification-empty">You are all caught up.</div>}</div></div>}</div>
+      <div className="user-menu-wrap top-user-menu"><button className="user-card" onClick={() => setProfileMenu(!profileMenu)}><span className="top-avatar">{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span className="user-card-copy"><b>{user.name}</b><small>{user.email}</small></span><ChevronDown size={15}/></button>{profileMenu && <div className="user-menu"><button onClick={() => { setProfileMenu(false); router.push('/settings') }}><Settings size={15}/> Settings</button><button onClick={async () => { setProfileMenu(false); await logout(); router.replace('/login') }}><LogOut size={15}/> Sign out</button></div>}</div>
+    </div></header>
+    <main className="page-content">{workspace.error && <div className="data-error" role="alert">We could not load all workspace data. Check your Supabase connection and row-level security permissions.</div>}{content}</main>
+    <footer className="app-footer"><span><span className="live-dot"/> AUC EV charging network</span><span>Sample data · Real-time Supabase backend</span><span>© 2026 AUC EV</span></footer></div>
+    {notice && <div className="toast-notice" role="status"><span className="live-dot"/>{notice}</div>}
+  </div>
+}
+
+export default function AppShell() {
+  return <AuthProvider><DemoProvider><Shell/></DemoProvider></AuthProvider>
+}
