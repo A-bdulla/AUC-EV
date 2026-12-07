@@ -59,4 +59,4 @@
   .chart-card{padding:13px}
   .owner-live-panel{padding:13px}
 }
-@media(max-width:380px){.kpi-grid{grid-template-columns:1fr}}
+@media(max-width:330px){.kpi-grid{grid-template-columns:1fr}}
