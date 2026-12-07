@@ -31,3 +31,32 @@
   .crumb{min-width:0;margin-right:auto}
 }
 @media(max-width:520px){.network-status{display:none}}
+
+/* Owner dashboard polish: KPI cards, chart cards, legend, heading chip */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpi-card{padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted-foreground);font-size:12px;font-weight:600;line-height:1.3}
+.kpi-top svg{flex:none;box-sizing:content-box;width:16px;height:16px;padding:7px;border-radius:9px;color:var(--primary);background:#e8f4ef}
+.kpi-card>strong{display:block;font-size:26px;line-height:1.1;letter-spacing:-.8px;color:var(--foreground);font-variant-numeric:tabular-nums}
+.kpi-card>small{font-size:12px;color:var(--muted-foreground)}
+.chart-card{padding:16px;min-width:0;overflow:hidden}
+.chart-card .section-heading{flex-wrap:wrap;gap:8px}
+.chart-card h2{font-size:15px}.chart-card p{font-size:12px;color:var(--muted-foreground)}
+.chart-legend{display:inline-flex;align-items:center;gap:12px;font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+.chart-legend i{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:var(--chart-1,#079879)}
+.chart-legend i.legend-secondary{background:#4b79a1}
+.period-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:20px;background:#fff;border:1px solid var(--border);color:var(--muted-foreground);font-size:12px;white-space:nowrap}
+@media(max-width:1050px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  .kpi-grid{gap:10px}
+  .kpi-card{padding:13px 13px 12px;gap:5px}
+  .kpi-top{font-size:11px;align-items:flex-start}
+  .kpi-top svg{width:14px;height:14px;padding:6px}
+  .kpi-card>strong{font-size:20px}
+  .kpi-card>small{font-size:11px}
+  .page-heading-row{flex-wrap:wrap}
+  .period-chip{font-size:11px;padding:5px 9px}
+  .chart-card{padding:13px}
+  .owner-live-panel{padding:13px}
+}
+@media(max-width:380px){.kpi-grid{grid-template-columns:1fr}}
