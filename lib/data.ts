@@ -310,7 +310,7 @@ export async function payBookingBalance(bookingId: string, payerId: string, meth
   if (booking.balance_paid) throw new Error('This booking balance is already paid.')
   const amount = Math.max(0, Number(booking.total_egp) - Number(booking.deposit_egp))
   await recordPayment({ bookingId, stationId: booking.station_id, payerId, kind: 'balance', method, amountEgp: amount })
-  const { error: updateError } = await client.from('bookings').update({ balance_paid: true, balance_method: method === 'cash' ? 'at_station' : 'in_app' }).eq('id', bookingId)
+  const { error: updateError } = await client.from('bookings').update({ balance_paid: true, status: 'Completed', balance_method: method === 'cash' ? 'at_station' : 'in_app' }).eq('id', bookingId)
   raise(updateError)
   return amount
 }

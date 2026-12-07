@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import useSWR from 'swr'
-import { Activity, BadgeHelp, BatteryCharging, Bell, CalendarDays, CarFront, ChevronDown, CircleHelp, Gauge, LogOut, MapPin, Settings, Users, Wallet, Zap, CreditCard, X } from 'lucide-react'
+import { Activity, BadgeHelp, BatteryCharging, Bell, CalendarDays, CarFront, ChevronDown, CircleHelp, Menu, Gauge, LogOut, MapPin, Settings, Users, Wallet, Zap, CreditCard, X } from 'lucide-react'
 import { AuthProvider, useAuth } from '@/components/auth-provider'
 import { DemoProvider, useDemo } from '@/components/demo-provider'
 import LoginPage from '@/components/pages/login-page'
 import FindChargersPage from '@/components/pages/find-chargers-page'
 import StationDetailPage from '@/components/pages/station-detail-page'
+import StationListingPage from '@/components/pages/station-listing-page'
 import BookingsPage from '@/components/pages/bookings-page'
 import VehiclesPage from '@/components/pages/vehicles-page'
 import SettingsPage from '@/components/pages/settings-page'
@@ -47,6 +48,8 @@ function Shell() {
   const [notice, setNotice] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [profileMenu, setProfileMenu] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
+  useEffect(() => { setNavOpen(false) }, [path])
   const notify = (message: string) => {
     setNotice(message)
     window.setTimeout(() => setNotice(''), 3800)
@@ -98,7 +101,7 @@ function Shell() {
     const section = path.split('/')[2] || 'overview'
     content = <AdminPage section={section} notify={notify}/>
   } else if (path === '/chargers') content = <FindChargersPage/>
-  else if (path.startsWith('/stations/')) content = <StationDetailPage notify={notify}/>
+  else if (path.startsWith('/stations/')) content = owner ? <StationListingPage/> : <StationDetailPage notify={notify}/>
   else if (path === '/bookings') content = <BookingsPage notify={notify}/>
   else if (path === '/vehicles') content = <VehiclesPage notify={notify}/>
   else if (path === '/settings') content = <SettingsPage notify={notify}/>
@@ -113,7 +116,8 @@ function Shell() {
   const unread = notifications.filter((notification) => !notification.read).length
 
   return <div className="app-frame">
-    <aside className="sidebar">
+    <div className={`sidebar-backdrop ${navOpen ? 'open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden="true"/>
+    <aside className={`sidebar ${navOpen ? 'sidebar-open' : ''}`}>
       <Link href={homePath} className="brand-lockup"><span className="brand-mark"><Zap size={19} fill="currentColor"/></span><span><b>AUC <i>EV</i></b><small>CHARGING NETWORK</small></span></Link>
       <div className="nav-caption">WORKSPACE</div>
       <div className="side-profile"><span className="avatar">{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span className="profile-copy"><strong>{title}</strong><span>{admin ? 'AUC EV network' : owner ? 'Live station operations' : 'Greater Cairo'}</span></span><span className="live-dot"/></div>
@@ -123,7 +127,7 @@ function Shell() {
       <div className="side-separator"/>
       <div className="sidebar-bottom"><button className={`nav-link settings-shortcut ${path === '/settings' ? 'nav-active' : ''}`} onClick={() => router.push('/settings')}><Settings size={17}/><span>Settings</span></button><div className="support-card"><span className="support-icon"><CircleHelp size={16}/></span><b>Need a hand?</b><span>Our charging team is here to help.</span><button className="outline-button" onClick={() => notify('Support: hello@aucev.example')}><BadgeHelp size={13}/> Contact support</button></div></div>
     </aside>
-    <div className="main-area"><header className="topbar"><div className="crumb"><span>AUC EV</span><span className="crumb-slash">/</span><b>{admin ? 'Platform administration' : owner ? 'Partner workspace' : 'Driver workspace'}</b></div><div className="top-actions"><span className="network-status"><span className="live-dot"/> Live network</span>
+    <div className="main-area"><header className="topbar"><button className="mobile-menu-btn" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}><Menu size={18}/></button><div className="crumb"><span>AUC EV</span><span className="crumb-slash">/</span><b>{admin ? 'Platform administration' : owner ? 'Partner workspace' : 'Driver workspace'}</b></div><div className="top-actions"><span className="network-status"><span className="live-dot"/> Live network</span>
       <div className="notification-wrap"><button className="icon-button notification-button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={showNotifications} onClick={() => setShowNotifications(!showNotifications)}><Bell size={17}/>{unread > 0 && <span className="notification-count">{unread > 9 ? '9+' : unread}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-head"><div><b>Notifications</b><small>{unread} unread</small></div><button className="icon-button" aria-label="Close notifications" onClick={() => setShowNotifications(false)}><X size={15}/></button></div><div className="notification-items">{notifications.length ? notifications.slice(0, 10).map((item) => <button key={item.id} className={`notification-item ${item.read ? '' : 'unread'}`} onClick={async () => { try { await markNotificationRead(item.id); await refreshNotifications() } catch { notify('Could not mark the notification as read.') } }}><span className="notification-item-icon"><Activity size={14}/></span><span><b>{item.message}</b><small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.read && <i/>}</button>) : <div className="notification-empty">You are all caught up.</div>}</div></div>}</div>
       <div className="user-menu-wrap top-user-menu"><button className="user-card" onClick={() => setProfileMenu(!profileMenu)}><span className="top-avatar">{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span className="user-card-copy"><b>{user.name}</b><small>{user.email}</small></span><ChevronDown size={15}/></button>{profileMenu && <div className="user-menu"><button onClick={() => { setProfileMenu(false); router.push('/settings') }}><Settings size={15}/> Settings</button><button onClick={async () => { setProfileMenu(false); await logout().catch(() => undefined); window.location.assign('/login') }}><LogOut size={15}/> Sign out</button></div>}</div>
     </div></header>
