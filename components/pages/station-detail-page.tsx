@@ -10,6 +10,7 @@ import CheckoutDialog, { type PaymentReceipt } from '@/components/checkout-dialo
 import { createBookings, getBookedSlots, joinWaitlist, recordPayment } from '@/lib/data'
 import { createClient } from '@/lib/supabase/client'
 import type { BookingInput } from '@/lib/data'
+import { cairoDay, cairoTime } from '@/lib/utils'
 
 const slots = Array.from({ length: 30 }, (_, index) => `${String(6 + Math.floor(index / 2)).padStart(2, '0')}:${index % 2 ? '30' : '00'}`)
 
@@ -28,7 +29,7 @@ export default function StationDetailPage({ notify }: { notify: (message: string
   const { user } = useAuth()
   const station = stations.find((item) => item.id === params.id)
   const [chargerId, setChargerId] = useState('')
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(cairoDay())
   const [selected, setSelected] = useState<string[]>([])
   const [vehicleId, setVehicleId] = useState('')
   const [balance, setBalance] = useState<'in_app' | 'at_station'>('in_app')
@@ -52,7 +53,7 @@ export default function StationDetailPage({ notify }: { notify: (message: string
   }, [station?.id, user?.id, refreshBookedSlots, refresh])
 
   const locked = (selectedChargerId: string, slot: string) => bookedSlots.some((booking) => booking.chargerId === selectedChargerId && booking.slot === slot)
-  const isPast = (slot: string) => date === new Date().toISOString().slice(0, 10) && slot <= new Date().toTimeString().slice(0, 5)
+  const isPast = (slot: string) => date === cairoDay() && slot <= cairoTime()
 
   function toggleSlot(slot: string) {
     if (!charger) return
@@ -146,7 +147,7 @@ export default function StationDetailPage({ notify }: { notify: (message: string
     {receipt && <section className="panel receipt-panel"><div><span className="eyebrow">MOCK PAYMENT RECEIPT</span><h2>EGP {receipt.amount} · {receipt.method}</h2><p>{receipt.date} · Ref {receipt.reference}</p></div><Check size={20}/></section>}
     <div className="detail-columns"><section className="panel charger-panel"><div className="section-heading"><div><h2>Choose a charger</h2><p>Compatibility and availability update live.</p></div><span className="subtle-pill">{station.chargers.length} chargers</span></div>
       {station.chargers.map((item) => <button key={item.id} disabled={!item.online} onClick={() => { setChargerId(item.id); setSelected([]) }} className={`charger-option ${charger?.id === item.id ? 'charger-selected' : ''} ${!item.online ? 'disabled-option' : ''}`}><div className="charger-symbol"><Zap size={18}/></div><div className="charger-main"><b>{item.connectorType}</b><span>{item.powerKw} kW · {item.powerKw >= 50 ? 'DC fast' : 'AC'} · {currentVehicle.connectorType === item.connectorType ? 'Compatible' : `Not compatible with ${currentVehicle.model}`}</span></div><div className="charger-rate"><b>EGP {item.pricePerKwh}</b><small>per kWh</small></div><span className={`charger-state ${item.online ? 'state-online' : 'state-offline'}`}><i/>{item.online ? 'Online' : 'Offline'}</span></button>)}
-      <div className="field-row"><label>Choose a date<input type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(event) => { setDate(event.target.value); setSelected([]); setWaitlistCandidate(null) }}/></label><label>Your vehicle<select value={currentVehicle.id} onChange={(event) => { setVehicleId(event.target.value); setSelected([]) }}>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model}</option>)}</select></label></div>
+      <div className="field-row"><label>Choose a date<input type="date" value={date} min={cairoDay()} onChange={(event) => { setDate(event.target.value); setSelected([]); setWaitlistCandidate(null) }}/></label><label>Your vehicle<select value={currentVehicle.id} onChange={(event) => { setVehicleId(event.target.value); setSelected([]) }}>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model}</option>)}</select></label></div>
       <div className="slot-heading"><div><h3><CalendarDays size={15}/> Select a 30-minute slot</h3><p>Booked slots are locked. Select one to join its waitlist.</p></div><span className="slot-legend"><i/> Available <i className="legend-booked"/> Booked</span></div>
       <div className="slot-grid">{slots.map((slot) => { const booked = charger ? locked(charger.id, slot) : false; const past = isPast(slot); return <div className="slot-wrap" key={slot}><button className={`time-slot ${selected.includes(slot) ? 'slot-selected' : ''} ${booked || past ? 'slot-booked' : ''}`} disabled={past} onClick={() => toggleSlot(slot)}><span>{slot}</span><small>{booked ? 'Join list' : past ? 'Passed' : selected.includes(slot) ? 'Selected' : 'Available'}</small></button></div>})}</div>
       {waitlistCandidate && <div className="waitlist-prompt" role="status"><span>Someone just booked this slot — join the waitlist?</span><button className="small-action-button" onClick={() => void addWaitlist()}>Join waitlist</button><button className="quiet-button" onClick={() => setWaitlistCandidate(null)}>Dismiss</button></div>}

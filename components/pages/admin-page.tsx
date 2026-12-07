@@ -8,6 +8,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContai
 import { getAdminData, updateStationStatus } from '@/lib/data'
 import type { DbPayment, DbSubscription, Profile } from '@/lib/data'
 import type { Booking, Station } from '@/lib/mock-data'
+import { cairoDay } from '@/lib/utils'
 
 const NetworkMap = dynamic(() => import('@/components/station-map'), { ssr: false, loading: () => <div className="map-loading">Loading network map…</div> })
 type AdminStation = Station & { status: string }
@@ -52,8 +53,8 @@ function Overview({ data }: { data: AdminData }) {
   const revenueDays = Array.from({ length: 30 }, (_, index) => {
     const day = new Date(recentStart)
     day.setDate(recentStart.getDate() + index)
-    const key = day.toISOString().slice(0, 10)
-    const payments = data.payments.filter((payment) => payment.created_at.slice(0, 10) === key)
+    const key = cairoDay(day)
+    const payments = data.payments.filter((payment) => cairoDay(new Date(payment.created_at)) === key)
     return {
       day: shortDate(key),
       commission: payments.filter((payment) => payment.kind === 'deposit' || payment.kind === 'balance').reduce((sum, payment) => sum + Number(payment.platform_fee_egp || 0), 0),

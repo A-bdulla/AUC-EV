@@ -7,9 +7,10 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Too
 import { useAuth } from '@/components/auth-provider'
 import { getNotifications, getOwnerData } from '@/lib/data'
 import { createClient } from '@/lib/supabase/client'
+import { cairoDay } from '@/lib/utils'
 
 const money = (value: number) => `EGP ${Math.round(value).toLocaleString('en-EG')}`
-const dayKey = (date: Date) => date.toISOString().slice(0, 10)
+const dayKey = (date: Date) => cairoDay(date)
 
 export default function OwnerDashboardPage({ notify }: { notify: (message: string) => void }) {
   const { user } = useAuth()
@@ -51,7 +52,7 @@ export default function OwnerDashboardPage({ notify }: { notify: (message: strin
     const date = new Date()
     date.setDate(date.getDate() - 29 + index)
     const key = dayKey(date)
-    const daily = chargingPayments.filter((payment) => payment.created_at.slice(0, 10) === key)
+    const daily = chargingPayments.filter((payment) => dayKey(new Date(payment.created_at)) === key)
     return { day: String(date.getDate()).padStart(2, '0'), gross: daily.reduce((sum, payment) => sum + Number(payment.amount_egp), 0), fee: daily.reduce((sum, payment) => sum + Number(payment.platform_fee_egp), 0) }
   }), [chargingPayments])
   const hoursChart = Array.from({ length: 16 }, (_, index) => {

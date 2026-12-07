@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, Clock3, Pencil, Plus, Radio, Save, Zap } from 'lucide-react'
 import { useDemo } from '@/components/demo-provider'
 import { updateChargerPrice } from '@/lib/data'
+import { cairoDay } from '@/lib/utils'
 
 export default function OwnerStationsPage({ notify }: { notify: (message: string) => void }) {
   const { stations, bookings, waitlist, loading, refresh } = useDemo()
   const router = useRouter()
   const [editing, setEditing] = useState<Record<string, string>>({})
-  const today = new Date().toISOString().slice(0, 10)
+  const today = cairoDay()
   if (loading) return <div className="owner-skeleton" aria-label="Loading stations"><div/><div/><div/></div>
 
   async function savePrice(chargerId: string) {

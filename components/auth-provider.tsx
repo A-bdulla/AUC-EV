@@ -56,9 +56,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let alive = true
-    client.auth.getUser().then((result: { data: { user: User | null } }) => {
+    // getSession reads the stored session locally (no network round trip); the server proxy and RLS still verify it.
+    client.auth.getSession().then((result: { data: { session: Session | null } }) => {
       if (!alive) return
-      setAuthUser(result.data.user)
+      setAuthUser(result.data.session?.user ?? null)
       setSessionChecked(true)
     }).catch(() => {
       if (alive) setSessionChecked(true)

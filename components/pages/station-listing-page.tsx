@@ -3,6 +3,7 @@
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowLeft, CalendarDays, Clock3, MapPin, Radio, Zap } from 'lucide-react'
 import { useDemo } from '@/components/demo-provider'
+import { cairoDay } from '@/lib/utils'
 
 // Read-only listing view for station owners (drivers get the booking page at the same URL).
 export default function StationListingPage() {
@@ -14,7 +15,7 @@ export default function StationListingPage() {
   if (loading && !station) return <div className="owner-skeleton" aria-label="Loading listing"><div/><div/><div/></div>
   if (!station) return <div className="empty-panel">Listing not found. <button className="text-button" onClick={() => router.push('/owner/stations')}>Back to my stations</button></div>
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = cairoDay()
   const upcoming = bookings
     .filter((booking) => booking.stationId === station.id && ['Reserved', 'Checked-in', 'Charging'].includes(booking.status) && booking.date >= today)
     .sort((a, b) => `${a.date}${a.slot}`.localeCompare(`${b.date}${b.slot}`))

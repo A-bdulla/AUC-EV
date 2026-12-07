@@ -9,6 +9,7 @@ import { useDemo } from '@/components/demo-provider'
 import { useAuth } from '@/components/auth-provider'
 import { getBookedSlots } from '@/lib/data'
 import { createClient } from '@/lib/supabase/client'
+import { cairoDay } from '@/lib/utils'
 
 const StationMap = dynamic(() => import('@/components/station-map'), { ssr: false, loading: () => <div className="map-loading">Loading Cairo map…</div> })
 const cairo: [number, number] = [30.0193, 31.5009]
@@ -24,7 +25,7 @@ export default function FindChargersPage() {
   const [speed, setSpeed] = useState('All speeds')
   const [available, setAvailable] = useState(false)
   const [center, setCenter] = useState<[number, number]>(cairo)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = cairoDay()
   const ids = stations.map((station) => station.id).join(',')
   const { data: booked = [], mutate: refreshBooked } = useSWR(ids ? `network-slots:${ids}:${today}` : null, async () => {
     const results = await Promise.all(stations.map((station) => getBookedSlots(station.id, today)))

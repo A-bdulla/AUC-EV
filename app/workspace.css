@@ -30,3 +30,4 @@
   .sidebar-bottom{display:block}.side-separator{display:block}
   .crumb{min-width:0;margin-right:auto}
 }
+@media(max-width:520px){.network-status{display:none}}
