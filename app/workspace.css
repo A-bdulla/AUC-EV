@@ -60,3 +60,6 @@
   .owner-live-panel{padding:13px}
 }
 @media(max-width:330px){.kpi-grid{grid-template-columns:1fr}}
+
+/* Chart colour tokens referenced by the recharts fills (were undefined, so areas rendered grey) */
+:root{--chart-1:#079879;--chart-2:#4b79a1}
