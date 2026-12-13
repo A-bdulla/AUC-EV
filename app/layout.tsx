@@ -1,14 +1,16 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Bricolage_Grotesque, Geist } from 'next/font/google'
 import './globals.css'
-import './workspace.css'
-import './polish.css'
+import './login.css'
+import './driver.css'
+import './owner.css'
+import './admin.css'
 import { ToastProvider } from '@/components/toaster'
 import AppShell from '@/components/app-shell'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
-const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display', axes: ['opsz', 'wdth'] })
 
 export const metadata: Metadata = {
   title: 'AUC EV — Connected charging network',
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light',
-  themeColor: '#f5f8f6',
+  themeColor: '#0e2233',
 }
 
 export default function RootLayout({
@@ -45,7 +47,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="bg-background">
-      <body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}>
+      <body className={`${geist.variable} ${display.variable} font-sans antialiased`}>
         <ToastProvider><AppShell/>{children}</ToastProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

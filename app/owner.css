@@ -1,0 +1,309 @@
+/* AUC EV — owner screens. Uses tokens from globals.css. */
+
+@keyframes owner-fill { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+
+/* ==========================================================================
+   Shared owner pieces
+   ========================================================================== */
+.owner-meter { position: relative; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden }
+.owner-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--jade-deep), var(--jade) 55%, #3fd6a9); transform-origin: left; animation: owner-fill .9s var(--ease) both }
+
+.owner-note { width: 100%; padding: 11px 13px; border-radius: var(--r-md); background: var(--surface-2); color: var(--text-2); font-size: 13.5px; line-height: 1.5 }
+
+.owner-brand-avatar { flex: none; width: 46px; height: 46px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--jade-wash); color: var(--jade-ink); font-family: var(--font-head); font-size: 15px; font-weight: 750; letter-spacing: -.01em; font-variation-settings: 'wdth' 85 }
+
+.owner-station-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0 }
+.owner-station-name p, .listing-hero-copy p { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 5px; color: var(--text-2); font-size: 13.5px }
+.owner-station-name p span, .listing-hero-copy p span { display: inline-flex; align-items: center; gap: 6px; min-width: 0 }
+.owner-station-name p svg, .listing-hero-copy p svg { color: var(--text-3) }
+
+.panel table th.num, .panel table td.num { text-align: right }
+.panel table td.num { font-variant-numeric: tabular-nums; white-space: nowrap }
+
+.schedule-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-transform: none }
+.schedule-chip b { font-weight: 700; font-variant-numeric: tabular-nums }
+
+.owner-station-live { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line-2); background: var(--surface-2); font-size: 13.5px; font-weight: 600 }
+.owner-station-live.is-live { color: var(--jade-ink) } .owner-station-live.is-live svg { color: var(--jade) }
+.owner-station-live.is-pending { color: var(--amber-ink) } .owner-station-live.is-pending svg { color: var(--amber) }
+
+/* ==========================================================================
+   Dashboard
+   ========================================================================== */
+.owner-kpis { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px }
+.owner-kpi { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 18px 20px }
+.owner-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 550; color: var(--text-2) }
+.owner-kpi-top svg { color: var(--text-3) }
+.owner-kpi strong { margin-top: 6px; font-family: var(--font-head); font-size: 30px; font-weight: 720; line-height: 1.1; letter-spacing: -.03em; color: var(--ink); font-variation-settings: 'wdth' 80; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.owner-kpi small { font-size: 12.5px; color: var(--text-3); line-height: 1.4 }
+.owner-kpi .owner-meter { margin: 8px 0 4px }
+
+.owner-kpi-hero { grid-row: span 2; justify-content: flex-start; padding: 22px 24px; border-radius: var(--r-lg); color: #cfe0ea; background: var(--ink); background-image: radial-gradient(90% 90% at 100% 0%, #00a37a47, transparent 62%), radial-gradient(70% 70% at 0% 100%, #2f7de11f, transparent 70%); box-shadow: var(--lift) }
+.owner-kpi-hero .owner-kpi-top { color: #9fb5c5 }
+.owner-kpi-hero .owner-kpi-top svg { display: block; color: #5ff0c6 }
+.owner-kpi-hero strong { margin-top: 10px; font-size: clamp(38px, 3.6vw, 48px); color: #fff }
+.owner-kpi-hero small { color: #9fb5c5; font-size: 13px }
+.revenue-split { margin-top: auto; padding-top: 22px }
+.revenue-split-bar { height: 10px; border-radius: 999px; overflow: hidden; background: #2f7de1a6 }
+.revenue-split-bar i { display: block; height: 100%; border-radius: 999px 0 0 999px; background: linear-gradient(90deg, var(--jade-deep), var(--jade) 60%, #5ff0c6); box-shadow: 2px 0 0 var(--ink); transform-origin: left; animation: owner-fill 1s .1s var(--ease) both }
+.revenue-split dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 0 }
+.revenue-split dl div { min-width: 0 }
+.revenue-split dt { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #9fb5c5 }
+.revenue-split dt i { width: 8px; height: 8px; border-radius: 3px }
+.revenue-split .split-net { background: var(--jade) } .revenue-split .split-fee { background: var(--sky) }
+.revenue-split dd { margin: 3px 0 0; color: #fff; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap }
+
+.owner-charts { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px }
+.owner-chart { min-width: 0; padding: 18px 20px 14px }
+.owner-chart-body { margin: 0 -4px }
+.owner-chart .recharts-surface { overflow: visible }
+.chart-legend { display: inline-flex; align-items: center; gap: 14px; font-size: 13px; font-weight: 550; color: var(--text-2) }
+.chart-legend > span { display: inline-flex; align-items: center; gap: 6px }
+.chart-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--jade) }
+.chart-legend i.legend-secondary { background: var(--sky) }
+
+.owner-live-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: start }
+.owner-live-panel { min-width: 0; padding: 18px 20px }
+.owner-live-panel h2 { display: flex; align-items: center; gap: 9px }
+.owner-live-panel .section-heading { flex-wrap: nowrap }
+.owner-live-panel .section-heading > div { min-width: 0 }
+.owner-live-panel .section-heading .quiet-button { min-height: 34px; padding: 0 12px; font-size: 13.5px }
+
+.live-activity-list { display: flex; flex-direction: column }
+.live-activity-list article { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-2) }
+.live-activity-list article:first-child { border-top: 0; padding-top: 4px }
+.live-activity-list article > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.live-activity-list b { font-size: 14px; font-weight: 500; line-height: 1.45; color: var(--text) }
+.live-activity-list article.is-new b { font-weight: 620; color: var(--ink) }
+.live-activity-list small { font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums }
+.activity-indicator { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-3); color: var(--text-3) }
+.is-new .activity-indicator { background: var(--jade-wash); color: var(--jade-deep) }
+.activity-new, .activity-read { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 650 }
+.activity-new { background: var(--jade-wash); color: var(--jade-ink) }
+.activity-read { color: var(--text-3) }
+
+.owner-schedule { display: flex; flex-direction: column; gap: 18px; max-height: 540px; overflow-y: auto; margin-right: -10px; padding-right: 10px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent) }
+.owner-schedule::after { content: ''; flex: none; height: 12px }
+.owner-schedule-station h3 { margin-bottom: 4px; font-size: 15.5px; font-variation-settings: 'wdth' 90 }
+.owner-schedule-row { display: grid; grid-template-columns: 116px 132px minmax(0, 1fr); align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line-2) }
+.owner-schedule-station h3 + .owner-schedule-row { border-top: 0 }
+.owner-schedule-charger { display: flex; flex-direction: column; min-width: 0; line-height: 1.3 }
+.owner-schedule-charger b { font-size: 14px; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.owner-schedule-charger span { font-size: 12.5px; color: var(--text-3) }
+.owner-schedule-load { display: flex; align-items: center; gap: 9px }
+.owner-schedule-load .owner-meter { flex: 1; height: 6px }
+.owner-schedule-load span { font-size: 12.5px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right }
+.owner-schedule-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0 }
+.owner-schedule-chips small { font-size: 13px; color: var(--text-3) }
+
+/* ==========================================================================
+   My stations
+   ========================================================================== */
+.owner-station-list { display: grid; gap: 16px }
+.owner-station-panel { overflow: hidden }
+.owner-station-head { display: flex; align-items: center; gap: 14px; padding: 18px 20px 16px }
+.owner-station-name { flex: 1; min-width: 0 }
+.owner-station-name h2 { font-size: 19px; font-variation-settings: 'wdth' 88 }
+.owner-station-panel .table-scroll { border-top: 1px solid var(--line-2) }
+.owner-station-panel table { table-layout: fixed; min-width: 680px }
+.owner-station-panel table th:nth-child(1) { width: 20% } .owner-station-panel table th:nth-child(2) { width: 11% }
+.owner-station-panel table th:nth-child(3) { width: 17% } .owner-station-panel table th:nth-child(4) { width: 16%; padding-left: 28px }
+.owner-station-panel table td:nth-child(4) { padding-left: 28px }
+.owner-station-panel table td { padding-top: 10px; padding-bottom: 10px }
+.owner-station-panel table th:first-child, .owner-station-panel table td:first-child { padding-left: 20px }
+.owner-station-panel table th:last-child, .owner-station-panel table td:last-child { padding-right: 20px }
+.owner-station-panel table td b { font-weight: 650; color: var(--ink) }
+
+.edit-price { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 12px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .15s, border-color .15s, color .15s }
+.edit-price svg { color: var(--text-3); transition: color .15s }
+.edit-price:hover { background: var(--surface); border-color: #9fcfbf; color: var(--jade-ink) }
+.edit-price:hover svg { color: var(--jade) }
+.inline-price { display: inline-flex; align-items: center; height: 36px; padding-left: 11px; border: 1.5px solid var(--jade); border-radius: var(--r-sm); background: var(--surface); box-shadow: 0 0 0 4px var(--jade-glow); overflow: hidden; animation: fade .15s both }
+.inline-price > span { font-size: 13px; font-weight: 600; color: var(--text-3) }
+.inline-price input { width: 64px; height: 100%; padding: 0 6px; border: 0; background: transparent; font-size: 14.5px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink) }
+.inline-price input:focus { box-shadow: none }
+.inline-price button { width: 36px; height: 100%; border: 0; display: grid; place-items: center; background: var(--jade-deep); color: #fff; transition: background .15s }
+.inline-price button:hover { background: var(--jade-ink) }
+
+.owner-schedule-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.owner-schedule-inline small { display: inline-flex !important; align-items: center; gap: 6px; margin: 0 !important; font-size: 13px !important; color: var(--text-3) }
+.waitlist-count { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--amber-wash); color: var(--amber-ink); font-size: 12.5px; font-weight: 650; white-space: nowrap }
+
+/* ==========================================================================
+   Customers and staff
+   ========================================================================== */
+.owner-tabs { margin-bottom: 16px }
+.people-panel { padding: 18px 20px 0; overflow: hidden }
+.people-panel .section-heading { align-items: center }
+.people-search { width: min(320px, 100%) }
+.people-panel .table-scroll { position: relative; width: calc(100% + 40px); margin: 0 -20px }
+.people-panel table td { white-space: nowrap }
+.people-panel table th:first-child, .people-panel table td:first-child { padding-left: 20px }
+.people-panel table th:last-child, .people-panel table td:last-child { padding-right: 20px }
+.people-panel table td b { font-weight: 650; color: var(--ink) }
+.people-panel .empty-panel { margin: 4px 20px 20px; width: auto }
+.people-panel .data-error { margin-bottom: 14px }
+.people-panel .loading-skeleton-row { height: 120px; margin-bottom: 20px }
+.plate { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); font-size: 13px; font-weight: 650; letter-spacing: .04em; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums }
+.row-action { text-align: right; white-space: nowrap }
+.owner-row-button { min-height: 34px; padding: 0 12px; font-size: 13.5px }
+
+.customer-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.customer-form-grid .span-2, .register-fields .span-2, .owner-book-fields .span-2 { grid-column: span 2 }
+.customer-form-grid input[readonly] { background: var(--surface-2); color: var(--text-2) }
+.staff-form { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.3fr) auto; align-items: end; gap: 12px; margin-bottom: 18px; padding: 14px; border-radius: var(--r-md); background: var(--surface-2) }
+.staff-form .primary-button { min-height: 44px }
+
+.owner-modal header p { margin-top: 4px; font-size: 14px; color: var(--text-3) }
+.owner-modal header .icon-button { margin: -4px -6px 0 0 }
+.owner-modal label { display: flex; flex-direction: column; gap: 7px; min-width: 0 }
+.owner-book-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.owner-modal-submit { width: 100%; min-height: 48px; font-size: 15px; border-radius: var(--r-md) }
+
+/* ==========================================================================
+   Register station
+   ========================================================================== */
+.register-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start }
+.register-main { display: grid; gap: 18px; min-width: 0 }
+.onboarding-panel { min-width: 0; padding: 22px }
+.register-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.location-picker { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line-2) }
+.location-picker h3 { font-size: 16px; font-variation-settings: 'wdth' 90 }
+.location-picker .subtle-pill { font-variant-numeric: tabular-nums }
+.register-map { position: relative; z-index: 0; isolation: isolate; height: 300px; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface-3) }
+.register-map .leaflet-container { width: 100%; height: 100%; border-radius: 0; font-family: var(--font-ui) }
+.register-map .map-loading { height: 100%; display: grid; place-items: center; color: var(--text-3); font-size: 14px }
+
+.charger-editor { display: grid; grid-template-columns: 28px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 40px; align-items: end; gap: 12px; margin-top: 10px; padding: 14px; border-radius: var(--r-md); background: var(--surface-2) }
+.onboarding-panel .section-heading + .charger-editor { margin-top: 0 }
+.charger-editor label { display: flex; flex-direction: column; gap: 7px; min-width: 0 }
+.charger-editor input, .charger-editor select { width: 100%; min-width: 0; height: 44px; padding: 0 13px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font-size: 15px; font-weight: 500; transition: border-color .15s, box-shadow .15s }
+.charger-editor-index { width: 28px; height: 28px; margin-bottom: 8px; border-radius: 50%; display: grid; place-items: center; background: var(--jade-wash); color: var(--jade-ink); font-size: 13px; font-weight: 700 }
+.charger-editor .icon-button { margin-bottom: 3px; color: var(--text-3) }
+.charger-editor .icon-button:hover:not(:disabled) { color: var(--coral-ink); background: var(--coral-wash); border-color: transparent }
+.charger-editor .icon-button:disabled { opacity: .35; cursor: not-allowed }
+
+.plan-panel { position: sticky; top: 78px; display: flex; flex-direction: column; gap: 12px; padding: 22px }
+.plan-panel h2 { font-size: 21px }
+.plan-panel > p:not(.owner-note) { margin-top: -6px; font-size: 14px; color: var(--text-3) }
+.plan-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--surface); cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s }
+.plan-option:hover { border-color: #9fcfbf }
+.plan-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--jade-deep) }
+.plan-option > span { display: flex; flex-direction: column; min-width: 0 }
+.plan-option b { font-size: 15px; font-weight: 650; color: var(--ink) }
+.plan-option > span small { font-size: 12.5px; font-weight: 500; color: var(--text-3); line-height: 1.35 }
+.plan-option strong { font-family: var(--font-head); font-size: 18px; font-weight: 720; color: var(--ink); text-align: right; line-height: 1.15; letter-spacing: -.02em; font-variation-settings: 'wdth' 85; font-variant-numeric: tabular-nums; white-space: nowrap }
+.plan-option strong small { display: block; font-family: var(--font-ui); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--text-3) }
+.plan-option.plan-selected { border-color: var(--jade); background: #f4fbf8; box-shadow: 0 0 0 3px var(--jade-glow) }
+.summary-facts { display: flex; flex-direction: column; gap: 9px; padding: 14px 2px 2px; border-top: 1px solid var(--line-2); font-size: 13.5px; color: var(--text-2) }
+.summary-facts span { display: flex; align-items: center; gap: 9px }
+.summary-facts svg { color: var(--jade) }
+.plan-submit { width: 100%; min-height: 48px; font-size: 15px; border-radius: var(--r-md) }
+
+/* ==========================================================================
+   Station listing (owner view)
+   ========================================================================== */
+.listing-hero { display: flex; align-items: center; gap: 16px; padding: 20px 22px; margin-bottom: 16px }
+.listing-brand { width: 54px; height: 54px; font-size: 17px }
+.listing-hero-copy { flex: 1; min-width: 0 }
+.page-content .listing-hero h1 { font-size: clamp(24px, 2.3vw, 30px) }
+.listing-panel { margin-top: 16px; padding: 18px 20px 0; overflow: hidden }
+.listing-panel .table-scroll { width: calc(100% + 40px); margin: 0 -20px }
+.listing-panel table th:first-child, .listing-panel table td:first-child { padding-left: 20px }
+.listing-panel table th:last-child, .listing-panel table td:last-child { padding-right: 20px }
+.listing-panel table td b { font-weight: 650; color: var(--ink) }
+.listing-panel table { min-width: 560px }
+.listing-panel table th.num + th:not(.num), .listing-panel table td.num + td:not(.num) { padding-left: 36px }
+.listing-panel .owner-station-live { margin: 0 -20px }
+.listing-panel .empty-panel { margin-bottom: 20px }
+.listing-panel > .table-scroll:last-child { margin-bottom: 0 }
+.cell-icon { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-variant-numeric: tabular-nums }
+.cell-icon svg { color: var(--text-3) }
+.panel table td.ref { font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap }
+.listing-footnote { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13.5px; color: var(--text-3) }
+
+/* ==========================================================================
+   Settings (all roles)
+   ========================================================================== */
+.settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start }
+.settings-nav { position: sticky; top: 78px; display: flex; flex-direction: column; gap: 4px }
+.settings-nav button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--r-md); background: transparent; color: var(--text-2); font-size: 14.5px; font-weight: 600; text-align: left; white-space: nowrap; transition: background .15s, color .15s, border-color .15s }
+.settings-nav button svg { color: var(--text-3); transition: color .15s }
+.settings-nav button:hover { background: var(--surface-3); color: var(--ink) }
+.settings-nav button.settings-nav-active { background: var(--surface); border-color: var(--line); color: var(--ink); box-shadow: var(--lift) }
+.settings-nav button.settings-nav-active svg { color: var(--jade) }
+.settings-panel { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 24px; animation: rise .25s var(--ease) both }
+.settings-panel > .section-heading { width: 100%; margin-bottom: 0; align-items: center }
+.settings-panel > .empty-panel { width: 100% }
+.settings-avatar { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 700; color: var(--ink); background: linear-gradient(140deg, #ffe2a8, #f5c25a) }
+.profile-form-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.profile-form-grid label:last-child { grid-column: span 2 }
+.settings-panel input[readonly] { background: var(--surface-2); color: var(--text-2) }
+.settings-field { width: min(420px, 100%) }
+.owner-plan-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-md) }
+.owner-plan-row > div { min-width: 0; display: flex; flex-direction: column; gap: 3px }
+.owner-plan-row b { font-size: 15px; font-weight: 650; color: var(--ink) }
+.owner-plan-row > div > span { font-size: 14px; color: var(--text-2) }
+.owner-plan-row small { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 12.5px; color: var(--text-3) }
+.owner-plan-row label { flex: none; width: 240px }
+.owner-plan-row + .owner-plan-row { margin-top: -8px }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .owner-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .owner-kpi-hero { grid-row: auto; grid-column: 1 / -1 }
+  .owner-charts, .owner-live-grid { grid-template-columns: minmax(0, 1fr) }
+  .register-grid { grid-template-columns: minmax(0, 1fr) }
+  .plan-panel { position: static }
+  .staff-form { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .staff-form .primary-button { grid-column: 1 / -1; justify-self: start }
+}
+@media (max-width: 760px) {
+  .owner-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .owner-kpi { padding: 14px }
+  .owner-kpi strong { font-size: 24px }
+  .owner-kpi-top svg { display: none }
+  .owner-kpi-hero { padding: 20px }
+  .owner-kpi-hero strong { font-size: 36px }
+  .owner-chart, .owner-live-panel { padding: 16px }
+  .owner-schedule-row { grid-template-columns: minmax(0, 1fr) 128px; row-gap: 8px }
+  .owner-schedule-chips { grid-column: 1 / -1 }
+
+  .owner-station-head { flex-wrap: wrap; padding: 16px }
+  .owner-station-head .outline-button { width: 100% }
+  .owner-station-name h2 { font-size: 17.5px }
+  .owner-station-panel table th:first-child, .owner-station-panel table td:first-child { padding-left: 16px }
+  .owner-station-live { padding: 12px 16px }
+
+  .people-panel, .listing-panel { padding: 16px 16px 0 }
+  .people-panel .table-scroll, .listing-panel .table-scroll { width: calc(100% + 32px); margin: 0 -16px }
+  .listing-panel .owner-station-live { margin: 0 -16px }
+  .people-panel .empty-panel { margin: 4px 16px 16px }
+  .people-search { width: 100% }
+  .customer-form-grid, .owner-book-fields, .register-fields, .profile-form-grid { grid-template-columns: minmax(0, 1fr) }
+  .customer-form-grid .span-2, .register-fields .span-2, .owner-book-fields .span-2, .profile-form-grid label:last-child { grid-column: auto }
+  .staff-form { grid-template-columns: minmax(0, 1fr) }
+  .staff-form .primary-button { justify-self: stretch }
+
+  .onboarding-panel, .plan-panel { padding: 18px }
+  .register-map { height: 240px }
+  .charger-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px }
+  .charger-editor-index { display: none }
+  .charger-editor label:first-of-type { grid-column: 1 / -1 }
+
+  .listing-hero { align-items: flex-start; padding: 16px }
+  .listing-brand { width: 46px; height: 46px; font-size: 15px }
+
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .settings-nav { position: static; flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 13px; background: var(--surface-3) }
+  .settings-nav button { flex: none; min-height: 38px; font-size: 14px }
+  .settings-nav button:hover { background: transparent }
+  .settings-nav button.settings-nav-active { background: var(--surface) }
+  .settings-panel { padding: 18px }
+  .owner-plan-row { flex-direction: column; align-items: stretch }
+  .owner-plan-row label { width: 100% }
+}
+.inline-price input { appearance: textfield; -moz-appearance: textfield }
+.inline-price input::-webkit-inner-spin-button, .inline-price input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }

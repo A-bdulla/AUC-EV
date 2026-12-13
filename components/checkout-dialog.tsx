@@ -113,7 +113,7 @@ export default function CheckoutDialog({ amount, title = 'Complete payment', sub
       {(stage === 'form' || stage === 'processing') && <>
         <header className="pay-header">
           <span className="pay-lock"><Lock size={15}/></span>
-          <div><span className="eyebrow">SECURE CHECKOUT</span><h2 id="checkout-heading">{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+          <div><span className="eyebrow">Secure checkout</span><h2 id="checkout-heading">{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
         </header>
         <div className="pay-amount"><span>Amount due</span><strong>EGP {amount.toLocaleString('en-EG')}</strong>{lineItems.length > 0 && <dl>{lineItems.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>}</div>
 

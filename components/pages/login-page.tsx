@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import useSWR, { useSWRConfig } from 'swr'
-import { ArrowLeft, ArrowRight, BatteryCharging, CarFront, Loader2, ShieldCheck, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BatteryCharging, Loader2, ShieldCheck, Zap } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { useToast } from '@/components/toaster'
 import { VehicleFields, draftProblem, emptyDraft, type EvModel, type VehicleDraft } from '@/components/ev-model-picker'
@@ -19,6 +19,19 @@ const demoAccounts: { role: DemoRole; label: string; email: string }[] = [
 
 function destination(role: string) {
   return role === 'admin' ? '/admin/overview' : role === 'owner' ? '/owner/dashboard' : '/chargers'
+}
+
+// Station positions projected from their real coordinates (Sheikh Zayed in the west to Ain Sokhna in the east).
+const NODES: [number, number][] = [[347, 137], [324, 149], [265, 173], [289, 97], [288, 115], [154, 127], [139, 167], [440, 144], [89, 103], [40, 40], [410, 246], [460, 340], [338, 126], [275, 163], [299, 119]]
+const LINKS: [number, number][] = [[9, 8], [8, 5], [5, 6], [6, 2], [5, 4], [4, 3], [4, 14], [14, 12], [12, 0], [0, 1], [1, 13], [13, 2], [0, 7], [7, 10], [10, 11], [3, 12]]
+
+function NetworkMap() {
+  return <svg className="network-map" viewBox="0 0 500 380" role="presentation">
+    <path className="nile" d="M248 0 C 262 60, 238 120, 262 175 S 250 300, 270 380"/>
+    {LINKS.map(([a, b], index) => <line key={index} className="net-link" x1={NODES[a][0]} y1={NODES[a][1]} x2={NODES[b][0]} y2={NODES[b][1]} style={{ animationDelay: `${index * 70}ms` }}/>)}
+    {NODES.map(([x, y], index) => <g key={index} className="net-node" style={{ animationDelay: `${300 + index * 60}ms` }}><circle className="net-halo" cx={x} cy={y} r="11"/><circle className="net-dot" cx={x} cy={y} r="4.5"/></g>)}
+    <text className="net-label" x="150" y="210">6th of October</text><text className="net-label" x="300" y="80">Heliopolis</text><text className="net-label" x="352" y="168">New Cairo</text>
+  </svg>
 }
 
 export default function LoginPage() {
@@ -111,13 +124,21 @@ export default function LoginPage() {
   }
 
   return <main className="login-screen">
-    <section className="login-art">
-      <a href="/login" className="login-brand"><span className="brand-mark"><Zap size={22} fill="currentColor"/></span><b>AUC <i>EV</i></b></a>
-      <div className="login-art-copy"><span className="login-eyebrow">ELECTRIC MOBILITY, CONNECTED</span><h1>Every journey<br/>starts with a <em>charge.</em></h1><p>Find and book trusted EV chargers across Greater Cairo, or run your station on a connected network.</p><div className="ev-illustration"><div className="ev-orbit orbit-one"/><div className="ev-orbit orbit-two"/><div className="ev-car"><CarFront size={112} strokeWidth={1.1}/><span><BatteryCharging size={18}/> READY TO GO</span></div><div className="ev-charge-point"><Zap size={24} fill="currentColor"/></div></div></div>
-      <div className="login-art-footer"><span>Live network · Greater Cairo</span><span>Built for Egypt&apos;s electric roads</span></div>
+    <section className="login-art" aria-hidden="true">
+      <a href="/login" className="login-brand"><span className="rail-logo"><Zap size={18} strokeWidth={2.4}/></span><b>AUC EV</b></a>
+      <div className="login-art-copy">
+        <h1>Charge anywhere in Cairo. Book the slot before you leave.</h1>
+        <p>Compatible chargers at gas stations across the city, held for you with a 50 EGP deposit.</p>
+      </div>
+      <NetworkMap/>
+      <div className="login-booking-card">
+        <div className="lbc-head"><span className="lbc-station">Wataniya New Cairo 1</span><span className="status-chip status-charging">Charging</span></div>
+        <div className="lbc-meter"><i/></div>
+        <div className="lbc-foot"><span><BatteryCharging size={15}/> 38 of 48 kWh</span><span>CCS2 · 60 kW</span></div>
+      </div>
     </section>
-    <section className="login-form-side"><div className="login-mobile-brand">AUC <i>EV</i></div><div className="login-form-wrap">
-      <div className="login-welcome"><span className="login-eyebrow">WELCOME TO AUC EV</span><h2>{tab === 'signin' ? 'Charge ahead.' : 'Join the network.'}</h2><p>{tab === 'signin' ? 'Sign in to manage your charging activity.' : needsCar && step === 2 ? 'Step 2 of 2 · Tell us your car so we only show chargers that fit it.' : 'Create a driver or station owner account.'}</p></div>
+    <section className="login-form-side"><div className="login-mobile-brand"><span className="rail-logo"><Zap size={16} strokeWidth={2.4}/></span>AUC EV</div><div className="login-form-wrap">
+      <div className="login-welcome"><h2>{tab === 'signin' ? 'Welcome back' : 'Create your account'}</h2><p>{tab === 'signin' ? 'Sign in to book chargers and manage your sessions.' : needsCar && step === 2 ? 'Step 2 of 2 · Tell us your car so we only show chargers that fit it.' : 'Create a driver or station owner account.'}</p></div>
       <div className="login-tabs"><button className={tab === 'signin' ? 'active' : ''} onClick={() => { setTab('signin'); setNotice(''); setStep(1) }}>Sign in</button><button className={tab === 'create' ? 'active' : ''} onClick={() => { setTab('create'); setNotice(''); setStep(1) }}>Create account</button></div>
       <form className="login-fields" onSubmit={submit}>
         {needsCar && step === 2 ? <div className="signup-car"><VehicleFields compact models={models as EvModel[]} draft={draft} onChange={(next) => { setDraft(next); setNotice('') }}/></div> : <>

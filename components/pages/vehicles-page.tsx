@@ -51,7 +51,7 @@ export default function VehiclesPage(_props: { notify: (message: string) => void
   if (loading) return <div className="owner-skeleton" aria-label="Loading vehicles"><div/><div/><div/></div>
 
   return <>
-    <div className="page-heading-row"><div><div className="eyebrow">YOUR GARAGE</div><h1>My <em>vehicles.</em></h1><p className="page-subtitle">We use each car&apos;s charging port to show which chargers fit it.</p></div><button className="primary-button" onClick={() => setAdding(true)}><Plus size={16}/> Add vehicle</button></div>
+    <div className="page-heading-row"><div><div className="eyebrow">YOUR GARAGE</div><h1>My vehicles</h1><p className="page-subtitle">We use each car&apos;s charging port to show which chargers fit it.</p></div><button className="primary-button" onClick={() => setAdding(true)}><Plus size={16}/> Add vehicle</button></div>
     {error && <div className="data-error" role="alert">Could not load the EV model catalog.</div>}
 
     <div className="garage-grid">
@@ -71,7 +71,7 @@ export default function VehiclesPage(_props: { notify: (message: string) => void
 
     {adding && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
       <section className="sheet-modal" role="dialog" aria-modal="true" aria-labelledby="add-vehicle-heading">
-        <header><div><span className="eyebrow">ADD A VEHICLE</span><h2 id="add-vehicle-heading">Which car do you drive?</h2></div><button className="icon-button" aria-label="Close" onClick={close}><X size={18}/></button></header>
+        <header><div><span className="eyebrow">Add a vehicle</span><h2 id="add-vehicle-heading">Which car do you drive?</h2></div><button className="icon-button" aria-label="Close" onClick={close}><X size={18}/></button></header>
         <VehicleFields models={models as EvModel[]} draft={draft} onChange={(next) => { setDraft(next); setFormError('') }}/>
         {formError && <p className="pay-error" role="alert">{formError}</p>}
         <div className="sheet-actions"><button className="outline-button" onClick={close}>Cancel</button><button className="primary-button" disabled={saving} onClick={() => void save()}>{saving ? <><Loader2 size={15} className="spin"/> Saving…</> : 'Save vehicle'}</button></div>

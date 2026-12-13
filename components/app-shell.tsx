@@ -117,24 +117,50 @@ function Shell() {
   const homePath = admin ? '/admin/overview' : owner ? '/owner/dashboard' : '/chargers'
   const unread = notifications.filter((notification) => !notification.read).length
 
-  return <div className="app-frame">
-    <div className={`sidebar-backdrop ${navOpen ? 'open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden="true"/>
-    <aside className={`sidebar ${navOpen ? 'sidebar-open' : ''}`}>
-      <Link href={homePath} className="brand-lockup"><span className="brand-mark"><Zap size={19} fill="currentColor"/></span><span><b>AUC <i>EV</i></b><small>CHARGING NETWORK</small></span></Link>
-      <div className="nav-caption">WORKSPACE</div>
-      <div className="side-profile"><span className="avatar">{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span className="profile-copy"><strong>{title}</strong><span>{admin ? 'AUC EV network' : owner ? 'Live station operations' : 'Greater Cairo'}</span></span><span className="live-dot"/></div>
-      <nav className="side-nav" aria-label="Main navigation">{links.map((item) => <Link key={item.href} href={item.href} className={`nav-link ${path === item.href || (item.href === '/admin/overview' && path === '/admin') ? 'nav-active' : ''}`}><item.icon size={17}/><span>{item.label}</span>{path === item.href && <i/>}</Link>)}
-        {owner && <Link href="/owner/register" className={`nav-link ${path === '/owner/register' ? 'nav-active' : ''}`}><Wallet size={17}/><span>Register a station</span></Link>}
+  const initials = user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()
+  const isActive = (href: string) => path === href || (href === '/admin/overview' && path === '/admin') || (href === '/chargers' && path.startsWith('/stations/') && !owner) || (href === '/owner/stations' && path.startsWith('/stations/') && owner)
+  const navItems = owner ? [...links, { href: '/owner/register', label: 'Register a station', icon: Wallet }] : links
+  async function signOut() { await logout().catch(() => undefined); window.location.assign('/login') }
+
+  return <div className="app">
+    <div className={`rail-backdrop ${navOpen ? 'open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden="true"/>
+    <aside className={`rail ${navOpen ? 'open' : ''}`} aria-label="Workspace">
+      <Link href={homePath} className="rail-brand" aria-label="AUC EV home">
+        <span className="rail-logo" aria-hidden="true"><Zap size={18} strokeWidth={2.4}/></span>
+        <span className="rail-wordmark">AUC EV<small>{admin ? 'Network control' : owner ? 'Partner console' : 'Charging in Cairo'}</small></span>
+      </Link>
+      <nav className="rail-nav" aria-label="Main navigation">
+        {navItems.map((item) => <Link key={item.href} href={item.href} className={`rail-link ${isActive(item.href) ? 'active' : ''}`} aria-current={isActive(item.href) ? 'page' : undefined}>
+          <item.icon size={18}/><span>{item.label}</span>
+        </Link>)}
       </nav>
-      <div className="side-separator"/>
-      <div className="sidebar-bottom"><button className={`nav-link settings-shortcut ${path === '/settings' ? 'nav-active' : ''}`} onClick={() => router.push('/settings')}><Settings size={17}/><span>Settings</span></button><div className="support-card"><span className="support-icon"><CircleHelp size={16}/></span><b>Need a hand?</b><span>Our charging team is here to help.</span><button className="outline-button" onClick={() => notify('Support: hello@aucev.example')}><BadgeHelp size={13}/> Contact support</button></div></div>
+      <div className="rail-foot">
+        <Link href="/settings" className={`rail-link ${path === '/settings' ? 'active' : ''}`}><Settings size={18}/><span>Settings</span></Link>
+        <div className="rail-user">
+          <span className="rail-avatar">{initials}</span>
+          <span className="rail-user-copy"><b>{user.name}</b><small>{title}</small></span>
+          <button className="rail-signout" onClick={() => void signOut()} aria-label="Sign out" title="Sign out"><LogOut size={16}/></button>
+        </div>
+      </div>
     </aside>
-    <div className="main-area"><header className="topbar"><button className="mobile-menu-btn" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}><Menu size={18}/></button><div className="crumb"><span>AUC EV</span><span className="crumb-slash">/</span><b>{admin ? 'Platform administration' : owner ? 'Partner workspace' : 'Driver workspace'}</b></div><div className="top-actions"><span className="network-status"><span className="live-dot"/> Live network</span>
-      <div className="notification-wrap"><button className="icon-button notification-button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={showNotifications} onClick={() => { setShowNotifications(!showNotifications); setProfileMenu(false) }}><Bell size={17}/>{unread > 0 && <span className="notification-count">{unread > 9 ? '9+' : unread}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-head"><div><b>Notifications</b><small>{unread} unread</small></div><button className="icon-button" aria-label="Close notifications" onClick={() => setShowNotifications(false)}><X size={15}/></button></div><div className="notification-items">{notifications.length ? notifications.slice(0, 10).map((item) => <button key={item.id} className={`notification-item ${item.read ? '' : 'unread'}`} onClick={async () => { try { await markNotificationRead(item.id); await refreshNotifications() } catch { notify('Could not mark the notification as read.') } }}><span className="notification-item-icon"><Activity size={14}/></span><span><b>{item.message}</b><small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.read && <i/>}</button>) : <div className="notification-empty">You are all caught up.</div>}</div></div>}</div>
-      <div className="user-menu-wrap top-user-menu"><button className="user-card" onClick={() => { setProfileMenu(!profileMenu); setShowNotifications(false) }}><span className="top-avatar">{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span className="user-card-copy"><b>{user.name}</b><small>{user.email}</small></span><ChevronDown size={15}/></button>{profileMenu && <div className="user-menu"><button onClick={() => { setProfileMenu(false); router.push('/settings') }}><Settings size={15}/> Settings</button><button onClick={async () => { setProfileMenu(false); await logout().catch(() => undefined); window.location.assign('/login') }}><LogOut size={15}/> Sign out</button></div>}</div>
-    </div></header>
-    <main className="page-content" key={path}>{workspace.error && <div className="data-error" role="alert">Some data didn&apos;t load. Check your connection; it retries automatically.</div>}<ScreenErrorBoundary resetKey={path}>{content}</ScreenErrorBoundary></main>
-    <footer className="app-footer"><span><span className="live-dot"/> AUC EV charging network</span><span>Sample data · Real-time Supabase backend</span><span>© 2026 AUC EV</span></footer></div>
+    <div className="stage">
+      <header className="topbar">
+        <button className="icon-button topbar-menu" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}><Menu size={19}/></button>
+        <span className="topbar-greeting">{admin ? 'AUC EV network control' : `Hi ${firstName}`}</span>
+        <div className="topbar-actions">
+          <span className="live-pill"><span className="live-dot"/> Live</span>
+          <div className="notification-wrap">
+            <button className="icon-button notification-button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={showNotifications} onClick={() => { setShowNotifications(!showNotifications); setProfileMenu(false) }}><Bell size={18}/>{unread > 0 && <span className="notification-count">{unread > 9 ? '9+' : unread}</span>}</button>
+            {showNotifications && <div className="notification-popover" role="dialog" aria-label="Notifications">
+              <div className="notification-popover-head"><div><b>Notifications</b><small>{unread ? `${unread} unread` : 'All caught up'}</small></div><button className="icon-button" aria-label="Close notifications" onClick={() => setShowNotifications(false)}><X size={15}/></button></div>
+              <div className="notification-items">{notifications.length ? notifications.slice(0, 12).map((item) => <button key={item.id} className={`notification-item ${item.read ? '' : 'unread'}`} onClick={async () => { try { await markNotificationRead(item.id); await refreshNotifications() } catch { notify('Could not mark the notification as read.') } }}><span className="notification-item-icon"><Activity size={14}/></span><span><b>{item.message}</b><small>{new Date(item.created_at).toLocaleString('en-EG', { dateStyle: 'medium', timeStyle: 'short' })}</small></span>{!item.read && <i/>}</button>) : <div className="notification-empty">Nothing new. Booking updates appear here.</div>}</div>
+            </div>}
+          </div>
+          <button className="topbar-avatar" onClick={() => router.push('/settings')} aria-label="Account settings">{initials}</button>
+        </div>
+      </header>
+      <main className="page-content" key={path}>{workspace.error && <div className="data-error" role="alert">Some data didn&apos;t load. It retries automatically when your connection is back.</div>}<ScreenErrorBoundary resetKey={path}>{content}</ScreenErrorBoundary></main>
+    </div>
   </div>
 }
 

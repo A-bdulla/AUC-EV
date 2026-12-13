@@ -186,13 +186,23 @@ export default function StationDetailPage(_props: { notify: (message: string) =>
         </button>
       })}</div>
       <div className="field-row"><label>Date<input type="date" value={date} min={today} onChange={(event) => { setDate(event.target.value); setSelected([]); setWaitlistCandidate(null) }}/></label><label>Your vehicle<select value={currentVehicle.id} onChange={(event) => pickVehicle(event.target.value)}>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model} · {vehicle.connectorType}</option>)}</select></label></div>
-      <div className="slot-heading"><div><h3><CalendarDays size={15}/> Pick up to 4 back-to-back slots</h3><p>Each slot is 30 minutes. Tap a booked slot to join its waitlist.</p></div><span className="slot-legend"><i/> Available <i className="legend-selected"/> Selected <i className="legend-booked"/> Booked</span></div>
-      <div className="slot-grid">{slots.map((slot) => { const booked = charger ? locked(charger.id, slot) : false; const past = isPast(slot); const isSelected = selected.includes(slot); return <button key={slot} className={`time-slot ${isSelected ? 'slot-selected' : ''} ${booked ? 'slot-booked' : ''} ${past ? 'slot-past' : ''}`} disabled={past || !chargerFits} aria-pressed={isSelected} onClick={() => toggleSlot(slot)}><span>{slot}</span><small>{booked ? 'Join list' : past ? 'Passed' : isSelected ? 'Selected' : 'Free'}</small></button>})}</div>
+      <div className="slot-heading"><div><h3><CalendarDays size={15}/> Pick up to 4 back-to-back slots</h3><p>Each slot is 30 minutes. Tap a booked slot to join its waitlist.</p></div><span className="slot-legend"><span><i className="legend-free"/> Free</span><span><i className="legend-selected"/> Yours</span><span><i className="legend-booked"/> Booked</span></span></div>
+      <div className="slot-periods">{[['Morning', '06:00', '11:30'], ['Afternoon', '12:00', '16:30'], ['Evening', '17:00', '20:30']].map(([period, from, to]) => <div className="slot-period" key={period}>
+        <span className="slot-period-label">{period}</span>
+        <div className="slot-grid">{slots.filter((slot) => slot >= from && slot <= to).map((slot) => {
+          const booked = charger ? locked(charger.id, slot) : false
+          const past = isPast(slot)
+          const isSelected = selected.includes(slot)
+          const index = slots.indexOf(slot)
+          const edge = isSelected ? `${!selected.includes(slots[index - 1]) ? 'run-start' : ''} ${!selected.includes(slots[index + 1]) ? 'run-end' : ''}` : ''
+          return <button key={slot} className={`time-slot ${isSelected ? `slot-selected ${edge}` : ''} ${booked ? 'slot-booked' : ''} ${past ? 'slot-past' : ''}`} disabled={past || !chargerFits} aria-pressed={isSelected} aria-label={`${slot}${booked ? ', booked, join waitlist' : past ? ', passed' : isSelected ? ', selected' : ', free'}`} onClick={() => toggleSlot(slot)}><span>{slot}</span><small>{booked ? 'Waitlist' : past ? 'Passed' : isSelected ? 'Yours' : 'Free'}</small></button>
+        })}</div>
+      </div>)}</div>
       {!chargerFits && <p className="inline-warning"><AlertTriangle size={15}/> Select a charger that fits your {currentVehicle.model} to choose a time.</p>}
       {waitlistCandidate && <div className="waitlist-prompt" role="status"><span><b>{waitlistCandidate.slot} is taken.</b> Join the waitlist and get it automatically if the driver doesn&apos;t show.</span><button className="primary-button" onClick={() => void addWaitlist()}>Join waitlist</button><button className="quiet-button" onClick={() => setWaitlistCandidate(null)}>Dismiss</button></div>}
     </section>
     <aside className="panel booking-summary">
-      <span className="eyebrow">BOOKING SUMMARY</span>
+      <span className="eyebrow">Booking summary</span>
       <h2>{selected.length ? `${selected.length * 30} min of charging` : 'Your next charge'}</h2>
       <div className="summary-facts"><span><MapPin size={14}/>{station.name}</span><span><CalendarDays size={14}/>{date === today ? 'Today' : date}{range && ` · ${range}`}</span><span><Car size={14}/>{currentVehicle.make} {currentVehicle.model}</span><span><Zap size={14}/>{charger?.connectorType} · {charger?.powerKw} kW {chargerFits ? <em className="fit-yes-text">compatible</em> : <em className="fit-no-text">not compatible</em>}</span></div>
       <div className="summary-breakdown">

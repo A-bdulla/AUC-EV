@@ -1,0 +1,225 @@
+/* AUC EV — admin screens. Uses tokens from globals.css. */
+
+.admin-screen { min-width: 0 }
+.admin-muted { color: var(--text-3) }
+
+/* ==========================================================================
+   KPI tiles
+   ========================================================================== */
+.admin-metric { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 18px 20px 20px }
+.admin-metric-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0 }
+.admin-metric-head small { min-width: 0; font-size: 13px; font-weight: 550; color: var(--text-2); line-height: 1.3 }
+.admin-metric-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--jade-wash); color: var(--jade-deep) }
+.admin-metric > strong { display: block; margin-top: 10px; font-family: var(--font-head); font-size: 30px; font-weight: 720; line-height: 1.05; letter-spacing: -.03em; color: var(--ink); font-variation-settings: 'wdth' 80; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.admin-metric-note { margin-top: 6px; font-size: 12.5px; color: var(--text-3); line-height: 1.4 }
+.admin-metric > .admin-meter { margin-top: auto }
+.admin-metric:has(> .admin-meter) .admin-metric-note { margin-bottom: 14px }
+
+/* the one ink hero tile */
+.admin-metric-hero { border-color: transparent; color: #c9d6e0; background: var(--ink); background-image: radial-gradient(90% 120% at 100% 0%, #00a37a3d, transparent 62%), radial-gradient(70% 90% at 0% 100%, #2f7de11f, transparent 70%); box-shadow: 0 18px 36px -24px #0e2233cc }
+.admin-metric-hero .admin-metric-head small { color: #a9bccb; font-size: 13.5px }
+.admin-metric-hero .admin-metric-icon { background: #00a37a33; color: #5ff0c6 }
+.admin-metric-hero > strong { margin-top: 14px; font-size: clamp(38px, 3.4vw, 46px); color: #fff }
+.admin-metric-hero .admin-metric-note { color: #8fa6b8; font-size: 13px }
+
+.admin-revenue-split { margin-top: auto; padding-top: 20px }
+.admin-split-bar { display: flex; gap: 3px; height: 10px; border-radius: 999px; overflow: hidden; background: #ffffff14 }
+.admin-split-bar i { display: block; height: 100%; border-radius: 999px; transform-origin: left; animation: admin-fill .9s var(--ease) both }
+.admin-split-bar i + i { animation-delay: .12s }
+i.split-commission { background: linear-gradient(90deg, #00805f, #2fd6a6) }
+i.split-subscriptions { background: linear-gradient(90deg, #2f7de1, #7fb2f2) }
+.admin-revenue-split dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 0 }
+.admin-revenue-split dl div { min-width: 0 }
+.admin-revenue-split dt { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #a9bccb; white-space: nowrap }
+.admin-revenue-split dt i { width: 8px; height: 8px; flex: none; border-radius: 50% }
+.admin-revenue-split dd { margin: 3px 0 0 15px; font-size: 15px; font-weight: 650; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap }
+
+@keyframes admin-fill { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+
+/* charge meter (levels and shares) */
+.admin-meter { position: relative; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden }
+.admin-meter i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, var(--jade-deep), #2fd6a6); transform-origin: left; animation: admin-fill .8s var(--ease) both }
+.admin-meter.amber i { background: linear-gradient(90deg, #e08e0b, #ffc766) }
+
+/* overview layout: hero left, two tiles + quiet strip right */
+.admin-kpis { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 14px; margin-bottom: 14px }
+.admin-kpis > .admin-metric-hero { grid-row: span 2 }
+.admin-kpi-strip { grid-column: 2 / span 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px 0 }
+.admin-metric-plain { padding: 12px 18px 14px }
+.admin-metric-plain + .admin-metric-plain { border-left: 1px solid var(--line-2) }
+.admin-metric-plain .admin-metric-icon { width: 28px; height: 28px; border-radius: 9px; background: var(--surface-3); color: var(--text-2) }
+.admin-metric-plain > strong { margin-top: 6px; font-size: 24px }
+.admin-metric-plain .admin-metric-note { margin-top: 3px }
+
+/* subscriptions summary */
+.admin-summary-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr); gap: 14px; margin-bottom: 14px }
+.admin-plan-mix { min-width: 0; padding: 18px 20px 20px; display: flex; flex-direction: column }
+.admin-plan-mix .admin-metric-head .admin-muted { font-size: 12.5px; font-weight: 600 }
+.admin-plan-mix ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px }
+.admin-plan-mix .admin-share-row b { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 8px; min-width: 0 }
+.admin-plan-mix .admin-share-row b small { font-size: 12.5px; font-weight: 550; color: var(--text-3) }
+.admin-plan-mix .admin-meter { margin-top: 6px }
+
+/* ==========================================================================
+   Charts
+   ========================================================================== */
+.admin-charts-grid { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 14px }
+.chart-panel { min-width: 0; padding: 18px 20px 14px; display: flex; flex-direction: column }
+.chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px }
+.chart-heading h2 { font-size: 18px; font-variation-settings: 'wdth' 90 }
+.chart-heading p { margin-top: 3px; font-size: 13px; color: var(--text-3) }
+.admin-chart-body { min-width: 0; margin: 0 -4px }
+.admin-chart-fill { flex: 1 1 0; min-height: 270px }
+.chart-panel .recharts-legend-item-text { color: var(--text-2) !important }
+.chart-panel .recharts-cartesian-axis-tick-value { font-family: var(--font-ui); font-variant-numeric: tabular-nums }
+.chart-panel .recharts-default-tooltip { font-variant-numeric: tabular-nums }
+.chart-panel .recharts-surface:focus, .chart-panel .recharts-wrapper:focus, .chart-panel svg:focus { outline: none }
+
+/* revenue share list */
+.admin-share-panel { padding-bottom: 18px }
+.admin-share-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; flex: 1 }
+.admin-share-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 13.5px }
+.admin-share-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 550 }
+.admin-share-row small { flex: none; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums }
+.admin-share-row b { flex: none; min-width: 84px; text-align: right; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums }
+.admin-share-list .admin-meter { height: 6px; margin-top: 6px }
+.admin-share-list li:nth-child(n+4) .admin-meter i { background: linear-gradient(90deg, #4fbf9f, #8fe0c7) }
+
+/* ==========================================================================
+   Station map
+   ========================================================================== */
+.admin-map-panel { padding: 18px 20px 20px; margin-bottom: 14px }
+.admin-map-panel .section-heading { align-items: center }
+.map-status-key { display: flex; flex-wrap: wrap; gap: 6px }
+.map-status-key span { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; color: var(--text-2) }
+.map-status-key i { width: 8px; height: 8px; border-radius: 50% }
+.status-active-dot { background: var(--jade); box-shadow: 0 0 0 3px var(--jade-wash) }
+.status-pending-dot { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-wash) }
+.status-suspended-dot { background: #a06a6a; box-shadow: 0 0 0 3px #f3eaea }
+.admin-network-map { position: relative; z-index: 0; isolation: isolate; height: clamp(300px, 42vh, 420px); border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--line-2); background: var(--surface-3) }
+.admin-network-map .leaflet-container { width: 100%; height: 100%; border-radius: 0 !important; background: linear-gradient(135deg, #e6edf0, #dfe8ec); font-family: var(--font-ui) }
+.admin-network-map .leaflet-control-zoom { border: 1px solid var(--line) !important; border-radius: var(--r-sm) !important; overflow: hidden; box-shadow: var(--lift) !important }
+.admin-network-map .leaflet-control-zoom a { width: 34px; height: 34px; line-height: 32px; color: var(--ink); border-color: var(--line-2) }
+.admin-network-map .leaflet-popup-content-wrapper { border-radius: var(--r-md); box-shadow: var(--float) }
+.admin-network-map .leaflet-popup-content { margin: 12px 14px; font-size: 13.5px; line-height: 1.5; color: var(--text-2) }
+.admin-network-map .leaflet-popup-content strong { color: var(--ink) }
+.admin-network-map .auc-map-pin { background: transparent !important; border: 0 !important }
+.admin-network-map .auc-map-pin span { display: block; width: 20px; height: 20px; margin: 4px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; background: var(--jade); transform: rotate(-45deg); box-shadow: 0 3px 10px #0e223359 }
+.admin-network-map .auc-map-pin-pending span { background: var(--amber) }
+.admin-network-map .auc-map-pin-suspended span { background: #a06a6a }
+.map-loading { height: 100%; display: grid; place-items: center; color: var(--text-3); font-size: 14px; background: linear-gradient(100deg, #e3e9ed 30%, #f3f6f8 50%, #e3e9ed 70%); background-size: 300% 100%; animation: shimmer 1.3s linear infinite }
+
+/* ==========================================================================
+   Tables
+   ========================================================================== */
+.admin-table-panel { min-width: 0; overflow: hidden }
+.admin-table-panel > .section-heading { align-items: center; margin: 0; padding: 18px 20px 16px }
+.admin-table-panel .table-scroll { border-top: 1px solid var(--line-2);
+  /* edge shadows appear only when the table can scroll sideways */
+  background: linear-gradient(to right, var(--surface) 40%, #fff0) left center / 36px 100% no-repeat local, linear-gradient(to left, var(--surface) 40%, #fff0) right center / 36px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, #0e22332b, #0e223300) left center / 12px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, #0e22332b, #0e223300) right center / 12px 100% no-repeat scroll }
+.admin-table-panel table { min-width: 760px }
+.admin-table-panel .admin-stations-table { min-width: 900px }
+.admin-plan-cell > span { font-weight: 550 }
+.admin-table-panel td .admin-sub-state { display: flex; align-items: center; gap: 6px; text-transform: capitalize; font-weight: 600 }
+.admin-sub-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3) }
+.admin-table-panel td .sub-active { color: var(--jade-ink) } .sub-active i { background: var(--jade) }
+.admin-table-panel td .sub-past_due { color: var(--amber-ink) } .sub-past_due i { background: var(--amber) }
+.admin-table-panel td .sub-cancelled { color: #8f4b4b } .sub-cancelled i { background: #c08585 }
+.admin-table-panel td .sub-none { text-transform: none; font-weight: 500 }
+.admin-table-panel th, .admin-table-panel td { padding-left: 12px; padding-right: 12px }
+.admin-stations-table td:first-child { min-width: 196px }
+.admin-table-panel th:first-child, .admin-table-panel td:first-child { padding-left: 20px }
+.admin-table-panel th:last-child, .admin-table-panel td:last-child { padding-right: 20px }
+.admin-table-panel td b { font-weight: 650; color: var(--ink) }
+.admin-table-panel th.num, .admin-table-panel td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.admin-table-panel td.num { font-weight: 550 }
+.admin-table-panel th.actions, .admin-table-panel td.actions { width: 1%; text-align: right }
+.admin-table-panel td.actions .status-chip { min-width: 76px; justify-content: center }
+/* the action column stays in view when the stations table scrolls sideways */
+.admin-stations-table th.actions, .admin-stations-table td.actions { position: sticky; right: 0; z-index: 1; padding-left: 14px; box-shadow: inset 1px 0 0 var(--line-2) }
+.admin-stations-table td.actions { background: var(--surface) }
+.admin-stations-table tbody tr:hover td.actions { background: #f7fafb }
+.admin-table-panel td:not(:first-child) { white-space: nowrap }
+.admin-table-panel .empty-panel { margin: 16px 20px 20px }
+.admin-ref { font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap }
+.admin-user-cell { white-space: nowrap }
+.admin-date-cell { font-variant-numeric: tabular-nums }
+.admin-date-cell span { margin-left: 10px; color: var(--text-3) }
+.admin-phone { font-variant-numeric: tabular-nums; color: var(--text-2) }
+
+.admin-user-cell { display: inline-flex; align-items: center; gap: 10px }
+.admin-user-cell i { font-style: normal; width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--jade-ink); background: var(--jade-wash) }
+.admin-table-panel tr:nth-child(3n+2) .admin-user-cell i { color: var(--sky-ink); background: var(--sky-wash) }
+.admin-table-panel tr:nth-child(3n) .admin-user-cell i { color: var(--amber-ink); background: var(--amber-wash) }
+
+/* role + extra status chips (admin only) */
+.status-chip.status-driver, .status-chip.status-owner, .status-chip.status-admin, .status-chip.status-staff, .status-chip.status-none { text-transform: capitalize }
+.status-chip.status-driver { background: var(--jade-wash); color: var(--jade-ink) }
+.status-chip.status-owner { background: var(--sky-wash); color: var(--sky-ink) }
+.status-chip.status-admin { background: var(--ink); color: #fff }
+.status-chip.status-staff { background: var(--violet-wash); color: #5a3fc4 }
+.status-chip.status-none { background: transparent; color: var(--text-3); box-shadow: inset 0 0 0 1px var(--line) }
+.status-chip.status-active::before, .status-chip.status-pending::before, .status-chip.status-suspended::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8 }
+
+/* row actions */
+.admin-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap }
+.admin-row-actions .small-action-button { min-height: 32px; min-width: 88px; padding: 0 14px; font-size: 13px; border-radius: 9px }
+.admin-row-actions .small-action-button.danger { color: var(--coral-ink); background: var(--surface); border: 1px solid #f2c3c4; box-shadow: none }
+.admin-row-actions .small-action-button.danger:hover:not(:disabled) { background: var(--coral-wash); border-color: #eba5a7 }
+.admin-row-actions .small-action-button:not(.danger):hover:not(:disabled) { box-shadow: inset 0 1px 0 #ffffff40, 0 8px 18px -10px #00805fd9 }
+.admin-row-actions .small-action-button:active:not(:disabled) { transform: scale(.97) }
+.admin-row-actions .small-action-button:disabled { opacity: .55; cursor: wait }
+
+/* search + filter controls */
+.admin-search { width: min(320px, 100%); height: 40px; font-weight: 400 }
+.admin-search input { font-size: 14.5px }
+.filter-select-label { display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--text-2) }
+.filter-select-label select { height: 40px; min-width: 156px; padding: 0 36px 0 12px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2374879a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center; color: var(--text); font-size: 14.5px; font-weight: 550; appearance: none; -webkit-appearance: none; cursor: pointer; transition: border-color .15s, box-shadow .15s }
+.filter-select-label select:hover { border-color: #b9c7d1 }
+
+/* pagination */
+.admin-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 20px; border-top: 1px solid var(--line-2); background: var(--surface-2) }
+.admin-pager small { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums }
+.admin-pager small b { color: var(--ink); font-weight: 650 }
+.admin-pager .outline-button { min-height: 36px; padding: 0 14px; font-size: 13.5px }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 1240px) {
+  .admin-summary-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .admin-plan-mix { grid-column: 1 / -1 }
+  .admin-plan-mix ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px }
+}
+@media (max-width: 1040px) {
+  .admin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .admin-kpis > .admin-metric-hero { grid-row: auto; grid-column: 1 / -1 }
+  .admin-kpi-strip { grid-column: 1 / -1 }
+  .admin-charts-grid { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 760px) {
+  .admin-kpis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+  .admin-kpis > .admin-metric:not(.admin-metric-hero):not(.admin-metric-plain) { padding: 14px 14px 16px }
+  .admin-kpis .admin-metric > strong { font-size: 26px }
+  .admin-kpis > .admin-metric-hero > strong { font-size: 38px }
+  .admin-metric-plain { padding: 10px 12px 12px }
+  .admin-kpis .admin-metric:not(.admin-metric-hero) .admin-metric-icon { display: none }
+  .admin-revenue-split dl { gap: 10px }
+  .admin-metric-plain > strong { font-size: 22px }
+  .admin-summary-cards { grid-template-columns: minmax(0, 1fr); gap: 10px }
+  .admin-plan-mix ul { grid-template-columns: minmax(0, 1fr) }
+  .chart-panel, .admin-map-panel { padding: 16px 14px 12px }
+  .admin-table-panel > .section-heading { flex-direction: column; align-items: stretch; padding: 16px 14px 14px }
+  .admin-table-panel th:first-child, .admin-table-panel td:first-child { padding-left: 14px }
+  .admin-table-panel th:last-child, .admin-table-panel td:last-child { padding-right: 14px }
+  .admin-search { width: 100% }
+  .filter-select-label select { flex: 1 }
+  .admin-network-map { height: 300px }
+  .admin-pager { padding: 12px 14px }
+  .admin-pager .admin-row-actions { width: 100% }
+  .admin-pager .outline-button { flex: 1 }
+}
+@media (max-width: 360px) {
+  .admin-revenue-split dl { grid-template-columns: 1fr }
+}

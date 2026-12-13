@@ -130,7 +130,7 @@ export default function BookingsPage(_props: { notify: (message: string) => void
   const nextReserved = trips.filter((trip) => trip.status === 'Reserved').sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`))[0]
 
   return <>
-    <div className="page-heading-row"><div><div className="eyebrow">YOUR CHARGING ACTIVITY</div><h1>My <em>bookings.</em></h1><p className="page-subtitle">Check in when you arrive, start charging, and pay the balance when you finish.</p></div>
+    <div className="page-heading-row"><div><div className="eyebrow">YOUR CHARGING ACTIVITY</div><h1>My bookings</h1><p className="page-subtitle">Check in when you arrive, start charging, and pay the balance when you finish.</p></div>
       <button className="outline-button" disabled={!nextReserved || busyKey !== null} title="Demo: release your next reservation as if you never arrived" onClick={() => nextReserved && void noShow(nextReserved)}><Timer size={15}/> Simulate no-show</button></div>
     <div className="segmented" role="tablist">{(['Upcoming', 'Active', 'Past'] as const).map((item) => <button key={item} role="tab" aria-selected={tab === item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}<span>{counts[item]}</span></button>)}</div>
     <div className="trip-list" key={tab}>{visible.slice(0, tab === 'Past' ? 40 : undefined).map((trip, index) => {
