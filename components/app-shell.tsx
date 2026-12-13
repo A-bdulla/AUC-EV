@@ -7,6 +7,7 @@ import useSWR from 'swr'
 import { Activity, BadgeHelp, BatteryCharging, Bell, CalendarDays, CarFront, ChevronDown, CircleHelp, Menu, Gauge, LogOut, MapPin, Settings, Users, Wallet, Zap, CreditCard, X } from 'lucide-react'
 import { AuthProvider, useAuth } from '@/components/auth-provider'
 import { DemoProvider, useDemo } from '@/components/demo-provider'
+import { useToast } from '@/components/toaster'
 import LoginPage from '@/components/pages/login-page'
 import FindChargersPage from '@/components/pages/find-chargers-page'
 import StationDetailPage from '@/components/pages/station-detail-page'
@@ -45,15 +46,12 @@ function Shell() {
   const router = useRouter()
   const { user, ready, logout } = useAuth()
   const workspace = useDemo()
-  const [notice, setNotice] = useState('')
+  const toaster = useToast()
+  const notify = toaster.notify
   const [showNotifications, setShowNotifications] = useState(false)
   const [profileMenu, setProfileMenu] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
-  useEffect(() => { setNavOpen(false) }, [path])
-  const notify = (message: string) => {
-    setNotice(message)
-    window.setTimeout(() => setNotice(''), 3800)
-  }
+  useEffect(() => { setNavOpen(false); setProfileMenu(false); setShowNotifications(false) }, [path])
   const { data: notifications = [], mutate: refreshNotifications } = useSWR(
     user ? `notifications:${user.id}` : null,
     getNotifications,
@@ -77,12 +75,12 @@ function Shell() {
         if (notification.message) {
           const type = notification.type?.toLowerCase() || ''
           const message = notification.message
-          const toast = type.includes('cancel') && !message.toLowerCase().includes('cancel')
-            ? `Booking cancelled: ${message}`
-            : type.includes('booking') && (type.includes('created') || type.includes('new')) && !message.toLowerCase().includes('new booking')
-              ? `New booking: ${message}`
-              : message
-          notify(toast)
+          const lower = message.toLowerCase()
+          if (type.includes('promot')) toaster.success('A waitlisted slot is yours', { description: message, duration: 7000 })
+          else if (type.includes('no_show') || lower.includes('no-show')) toaster.warning('Reservation released', { description: message, duration: 7000 })
+          else if (type.includes('cancel') || lower.includes('cancelled')) toaster.warning('Booking cancelled', { description: message, duration: 7000 })
+          else if (type.includes('station')) toaster.info('Station update', { description: message, duration: 7000 })
+          else toaster.info(lower.includes('completed') ? 'Session completed' : 'New booking activity', { description: message, duration: 7000 })
         }
       })
       .subscribe()
@@ -131,9 +129,8 @@ function Shell() {
       <div className="notification-wrap"><button className="icon-button notification-button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={showNotifications} onClick={() => setShowNotifications(!showNotifications)}><Bell size={17}/>{unread > 0 && <span className="notification-count">{unread > 9 ? '9+' : unread}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-head"><div><b>Notifications</b><small>{unread} unread</small></div><button className="icon-button" aria-label="Close notifications" onClick={() => setShowNotifications(false)}><X size={15}/></button></div><div className="notification-items">{notifications.length ? notifications.slice(0, 10).map((item) => <button key={item.id} className={`notification-item ${item.read ? '' : 'unread'}`} onClick={async () => { try { await markNotificationRead(item.id); await refreshNotifications() } catch { notify('Could not mark the notification as read.') } }}><span className="notification-item-icon"><Activity size={14}/></span><span><b>{item.message}</b><small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.read && <i/>}</button>) : <div className="notification-empty">You are all caught up.</div>}</div></div>}</div>
       <div className="user-menu-wrap top-user-menu"><button className="user-card" onClick={() => setProfileMenu(!profileMenu)}><span className="top-avatar">{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span className="user-card-copy"><b>{user.name}</b><small>{user.email}</small></span><ChevronDown size={15}/></button>{profileMenu && <div className="user-menu"><button onClick={() => { setProfileMenu(false); router.push('/settings') }}><Settings size={15}/> Settings</button><button onClick={async () => { setProfileMenu(false); await logout().catch(() => undefined); window.location.assign('/login') }}><LogOut size={15}/> Sign out</button></div>}</div>
     </div></header>
-    <main className="page-content">{workspace.error && <div className="data-error" role="alert">We could not load all workspace data. Check your Supabase connection and row-level security permissions.</div>}{content}</main>
+    <main className="page-content" key={path}>{workspace.error && <div className="data-error" role="alert">We could not load all workspace data. Check your Supabase connection and row-level security permissions.</div>}{content}</main>
     <footer className="app-footer"><span><span className="live-dot"/> AUC EV charging network</span><span>Sample data · Real-time Supabase backend</span><span>© 2026 AUC EV</span></footer></div>
-    {notice && <div className="toast-notice" role="status"><span className="live-dot"/>{notice}</div>}
   </div>
 }
 

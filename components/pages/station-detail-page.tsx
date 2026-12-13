@@ -1,45 +1,50 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import useSWR from 'swr'
-import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, Zap } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BatteryCharging, CalendarDays, Car, Check, CheckCircle2, Clock3, MapPin, Zap } from 'lucide-react'
 import { useDemo } from '@/components/demo-provider'
 import { useAuth } from '@/components/auth-provider'
+import { useToast } from '@/components/toaster'
 import CheckoutDialog, { type PaymentReceipt } from '@/components/checkout-dialog'
 import { createBookings, getBookedSlots, joinWaitlist, recordPayment } from '@/lib/data'
 import { createClient } from '@/lib/supabase/client'
 import type { BookingInput } from '@/lib/data'
-import { cairoDay, cairoTime } from '@/lib/utils'
+import { cairoDay, cairoTime, paymentMethod } from '@/lib/utils'
 
 const slots = Array.from({ length: 30 }, (_, index) => `${String(6 + Math.floor(index / 2)).padStart(2, '0')}:${index % 2 ? '30' : '00'}`)
+const DEPOSIT = 50
+const KWH_PER_SLOT = 25
 
-function paymentMethod(method: string): 'card' | 'wallet' | 'instapay' | 'cash' {
-  const lower = method.toLowerCase()
-  if (lower.includes('instapay')) return 'instapay'
-  if (lower.includes('wallet') || lower.includes('vodafone')) return 'wallet'
-  if (lower.includes('cash')) return 'cash'
-  return 'card'
+function nextDay(day: string) {
+  const date = new Date(`${day}T12:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + 1)
+  return date.toISOString().slice(0, 10)
 }
 
-export default function StationDetailPage({ notify }: { notify: (message: string) => void }) {
+export default function StationDetailPage(_props: { notify: (message: string) => void }) {
   const params = useParams<{ id: string }>()
   const router = useRouter()
+  const toast = useToast()
   const { stations, vehicles, loading, refresh } = useDemo()
   const { user } = useAuth()
   const station = stations.find((item) => item.id === params.id)
+  const today = cairoDay()
   const [chargerId, setChargerId] = useState('')
-  const [date, setDate] = useState(cairoDay())
+  // After the last slot of the day, open tomorrow instead of a grid of passed slots.
+  const [date, setDate] = useState(() => cairoTime() >= slots[slots.length - 1] ? nextDay(today) : today)
   const [selected, setSelected] = useState<string[]>([])
   const [vehicleId, setVehicleId] = useState('')
   const [balance, setBalance] = useState<'in_app' | 'at_station'>('in_app')
   const [checkout, setCheckout] = useState(false)
   const [confirmed, setConfirmed] = useState('')
-  const [receipt, setReceipt] = useState<PaymentReceipt | null>(null)
   const [waitlistCandidate, setWaitlistCandidate] = useState<{ chargerId: string; date: string; slot: string } | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const announced = useRef('')
   const currentVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId) || vehicles[0]
-  const charger = station?.chargers.find((item) => item.id === chargerId) || station?.chargers.find((item) => item.online && item.connectorType === currentVehicle?.connectorType) || station?.chargers[0]
+  const compatible = (connector: string) => currentVehicle?.connectorType === connector
+  const charger = station?.chargers.find((item) => item.id === chargerId) || station?.chargers.find((item) => item.online && compatible(item.connectorType)) || station?.chargers[0]
+  const chargerFits = Boolean(charger && currentVehicle && charger.online && compatible(charger.connectorType))
   const slotKey = station ? `booked-slots:${station.id}:${date}` : null
   const { data: bookedSlots = [], mutate: refreshBookedSlots } = useSWR(slotKey, () => getBookedSlots(station!.id, date), { revalidateOnFocus: true })
 
@@ -52,18 +57,49 @@ export default function StationDetailPage({ notify }: { notify: (message: string
     return () => { void client.removeChannel(channel) }
   }, [station?.id, user?.id, refreshBookedSlots, refresh])
 
+  // Tell the driver once per station/vehicle whether anything here fits their car.
+  useEffect(() => {
+    if (!station || !currentVehicle) return
+    const key = `${station.id}:${currentVehicle.id}`
+    if (announced.current === key) return
+    announced.current = key
+    const fits = station.chargers.filter((item) => item.online && compatible(item.connectorType))
+    if (fits.length) toast.success(`${fits.length} compatible charger${fits.length > 1 ? 's' : ''} here`, { description: `${fits.map((item) => `${item.connectorType} ${item.powerKw} kW`).join(', ')} ${fits.length > 1 ? 'fit' : 'fits'} your ${currentVehicle.make} ${currentVehicle.model}.` })
+    else toast.warning('No compatible charger at this station', { description: `Your ${currentVehicle.model} uses ${currentVehicle.connectorType}. Try another station from the map.` })
+  }, [station?.id, currentVehicle?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const energy = useMemo(() => currentVehicle ? Math.round(Math.min(KWH_PER_SLOT * selected.length, currentVehicle.batteryKwh * 0.8)) : 0, [currentVehicle, selected.length])
+  const total = Math.round(energy * (charger?.pricePerKwh || 0))
+  const balanceDue = selected.length ? Math.max(0, total - DEPOSIT) : 0
+
   const locked = (selectedChargerId: string, slot: string) => bookedSlots.some((booking) => booking.chargerId === selectedChargerId && booking.slot === slot)
-  const isPast = (slot: string) => date === cairoDay() && slot <= cairoTime()
+  const isPast = (slot: string) => date === today && slot <= cairoTime()
+
+  function pickCharger(id: string) {
+    const next = station?.chargers.find((item) => item.id === id)
+    if (!next || !currentVehicle) return
+    setChargerId(id); setSelected([])
+    if (!next.online) { toast.warning('This charger is offline', { description: 'Pick another charger at this station.' }); return }
+    if (compatible(next.connectorType)) toast.success('Compatible charger selected', { description: `${next.connectorType} · ${next.powerKw} kW fits your ${currentVehicle.make} ${currentVehicle.model}.` })
+    else toast.warning('Not compatible with your car', { description: `This is a ${next.connectorType} charger; your ${currentVehicle.model} needs ${currentVehicle.connectorType}.` })
+  }
+
+  function pickVehicle(id: string) {
+    const next = vehicles.find((vehicle) => vehicle.id === id)
+    setVehicleId(id); setSelected([])
+    const fit = station?.chargers.find((item) => item.online && item.connectorType === next?.connectorType)
+    if (fit) setChargerId(fit.id)
+  }
 
   function toggleSlot(slot: string) {
     if (!charger) return
     if (locked(charger.id, slot)) { setWaitlistCandidate({ chargerId: charger.id, date, slot }); return }
     if (isPast(slot)) return
     const next = selected.includes(slot) ? selected.filter((item) => item !== slot) : [...selected, slot].sort()
-    if (next.length > 4) { notify('Choose one to four consecutive 30-minute slots.'); return }
+    if (next.length > 4) { toast.warning('Up to 4 slots per booking', { description: 'That is two hours of charging.' }); return }
     if (next.length > 1) {
       const indexes = next.map((item) => slots.indexOf(item))
-      if (Math.max(...indexes) - Math.min(...indexes) !== next.length - 1) { notify('Choose consecutive time slots.'); return }
+      if (Math.max(...indexes) - Math.min(...indexes) !== next.length - 1) { toast.warning('Choose back-to-back slots', { description: 'A booking must be one continuous block of time.' }); return }
     }
     setSelected(next)
   }
@@ -73,86 +109,99 @@ export default function StationDetailPage({ notify }: { notify: (message: string
     try {
       await joinWaitlist({ stationId: station.id, chargerId: candidate.chargerId, date: candidate.date, slot: candidate.slot, userId: user.id })
       setWaitlistCandidate(null)
-      notify(`You joined the waitlist for ${candidate.slot}. We will notify you if it opens.`)
+      toast.success(`You're on the waitlist for ${candidate.slot}`, { description: 'If the driver doesn\'t show up within 15 minutes, the slot is yours and we\'ll notify you.' })
     } catch {
-      notify('Could not join the waitlist. You may already be on this slot list.')
+      toast.error('Could not join the waitlist', { description: 'You may already be on the list for this slot.' })
     }
   }
 
   function openCheckout() {
-    if (!station || !charger || !currentVehicle || selected.length === 0) { notify('Choose an available charger, vehicle and time slot first.'); return }
-    if (!charger.online || currentVehicle.connectorType !== charger.connectorType) { notify('Choose a compatible online charger for your vehicle.'); return }
+    if (!station || !charger || !currentVehicle || selected.length === 0) { toast.warning('Choose a time slot first'); return }
+    if (!chargerFits) { toast.warning('Pick a compatible charger', { description: `Your ${currentVehicle.model} needs a ${currentVehicle.connectorType} charger.` }); return }
     const newlyLocked = selected.find((slot) => locked(charger.id, slot))
-    if (newlyLocked) { setWaitlistCandidate({ chargerId: charger.id, date, slot: newlyLocked }); notify('Someone just booked this slot — join the waitlist?'); return }
+    if (newlyLocked) { setWaitlistCandidate({ chargerId: charger.id, date, slot: newlyLocked }); toast.warning('Someone just booked that slot', { description: 'Join the waitlist or choose another time.' }); return }
     setCheckout(true)
   }
 
   async function completePayment(paid: PaymentReceipt) {
-    if (!station || !charger || !user || !currentVehicle || submitting) return
-    setSubmitting(true)
+    if (!station || !charger || !user || !currentVehicle) throw new Error('Your session expired. Please sign in again.')
     const reference = `AUC-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
-    const total = Math.round(Math.min(25 * selected.length, currentVehicle.batteryKwh * 0.8) * charger.pricePerKwh)
-    const totalKwh = Math.round(Math.min(25 * selected.length, currentVehicle.batteryKwh * 0.8))
     const inputs: BookingInput[] = selected.map((slot, index) => ({
-      stationId: station.id,
-      chargerId: charger.id,
-      driverId: user.id,
-      vehicleId: currentVehicle.id,
-      date,
-      slot,
-      kwh: Math.max(1, Math.round(totalKwh / selected.length)),
+      stationId: station.id, chargerId: charger.id, driverId: user.id, vehicleId: currentVehicle.id, date, slot,
+      kwh: Math.max(1, Math.round(energy / selected.length)),
       totalEgp: Math.round(total / selected.length),
-      depositEgp: index === 0 ? 50 : 0,
-      balanceMethod: balance,
-      bookingRef: reference,
+      depositEgp: index === 0 ? DEPOSIT : 0,
+      balanceMethod: balance, bookingRef: reference,
     }))
+    let created
     try {
-      const created = await createBookings(inputs)
-      setReceipt(paid)
-      setConfirmed(reference)
-      setCheckout(false)
-      setSelected([])
-      setWaitlistCandidate(null)
-      let depositRecorded = true
-      try {
-        await recordPayment({ reference: paid.reference, bookingId: created[0]?.id, stationId: station.id, payerId: user.id, kind: 'deposit', method: paymentMethod(paid.method), amountEgp: 50 })
-      } catch {
-        depositRecorded = false
-      }
-      await Promise.all([refreshBookedSlots(), refresh()])
-      notify(depositRecorded ? `Booking confirmed · ${reference}` : 'Booking confirmed, but the deposit receipt could not be recorded. Please contact AUC EV support.')
+      created = await createBookings(inputs)
     } catch (error) {
-      const code = (error as Error & { code?: string }).code
-      setCheckout(false)
-      if (code === '23505') {
-        const latestSlots = await refreshBookedSlots()
-        const collidedSlot = selected.find((slot) => latestSlots?.some((entry) => entry.chargerId === charger.id && entry.slot === slot)) || selected[0]
-        setWaitlistCandidate({ chargerId: charger.id, date, slot: collidedSlot })
-        notify('Someone just booked this slot — join the waitlist?')
-      } else {
-        notify('We could not complete that booking. Please try again.')
-        await refreshBookedSlots()
+      if ((error as Error & { code?: string }).code === '23505') {
+        void refreshBookedSlots().then((latest) => {
+          const collided = selected.find((slot) => latest?.some((entry) => entry.chargerId === charger.id && entry.slot === slot)) || selected[0]
+          setWaitlistCandidate({ chargerId: charger.id, date, slot: collided })
+        })
+        throw new Error('Another driver booked this slot a moment ago, so nothing was charged. You can join its waitlist.')
       }
-    } finally { setSubmitting(false) }
+      throw new Error('We could not create the booking, so nothing was charged. Please try again.')
+    }
+    try {
+      await recordPayment({ reference: paid.reference, bookingId: created[0]?.id, stationId: station.id, payerId: user.id, kind: 'deposit', method: paymentMethod(paid.method), amountEgp: DEPOSIT })
+    } catch {
+      toast.warning('Receipt not saved', { description: 'Your booking is confirmed, but the deposit receipt could not be recorded.' })
+    }
+    setConfirmed(reference)
+    setSelected([])
+    setWaitlistCandidate(null)
+    toast.success('Booking confirmed', { description: `${reference} · ${station.name}, ${date} at ${inputs[0].slot}. Deposit EGP ${DEPOSIT} paid.` })
+    void refreshBookedSlots(); void refresh() // refresh in the background so the dialog doesn't wait
   }
 
   if (loading && !station) return <div className="owner-skeleton" aria-label="Loading station"><div/><div/><div/></div>
-  if (!station) return <div className="empty-panel">Station not found or unavailable. <button className="text-button" onClick={() => router.push('/chargers')}>Browse chargers</button></div>
-  if (!currentVehicle) return <div className="empty-panel">Add a vehicle before booking a compatible charger. <button className="text-button" onClick={() => router.push('/vehicles')}>Add vehicle</button></div>
+  if (!station) return <div className="panel empty-state"><MapPin size={28}/><h2>Station not found</h2><p>It may have been removed or is awaiting approval.</p><button className="primary-button" onClick={() => router.push('/chargers')}>Browse chargers</button></div>
+  if (!currentVehicle) return <div className="panel empty-state"><Car size={28}/><h2>Add your car first</h2><p>We need your car&apos;s charging port to show which chargers fit it.</p><button className="primary-button" onClick={() => router.push('/vehicles')}>Add vehicle</button></div>
+
+  const range = selected.length ? `${selected[0]} – ${slots[slots.indexOf(selected[selected.length - 1]) + 1] || '21:00'}` : ''
 
   return <>
     <button className="back-link" onClick={() => router.push('/chargers')}><ArrowLeft size={16}/> Back to chargers</button>
     <div className="detail-hero"><div className="detail-brand">{station.brand.slice(0, 2).toUpperCase()}</div><div><span className="eyebrow">{station.brand} · {station.area}</span><h1>{station.name}</h1><p>{station.address} · {station.hours}</p></div><span className="availability available"><i/> Open now</span></div>
-    {confirmed && <div className="confirmed-banner"><Check size={18}/><div><b>Booking confirmed</b><span>Reference {confirmed} · Deposit EGP 50 paid</span></div><button className="text-button" onClick={() => router.push('/bookings')}>View booking</button></div>}
-    {receipt && <section className="panel receipt-panel"><div><span className="eyebrow">MOCK PAYMENT RECEIPT</span><h2>EGP {receipt.amount} · {receipt.method}</h2><p>{receipt.date} · Ref {receipt.reference}</p></div><Check size={20}/></section>}
-    <div className="detail-columns"><section className="panel charger-panel"><div className="section-heading"><div><h2>Choose a charger</h2><p>Compatibility and availability update live.</p></div><span className="subtle-pill">{station.chargers.length} chargers</span></div>
-      {station.chargers.map((item) => <button key={item.id} disabled={!item.online} onClick={() => { setChargerId(item.id); setSelected([]) }} className={`charger-option ${charger?.id === item.id ? 'charger-selected' : ''} ${!item.online ? 'disabled-option' : ''}`}><div className="charger-symbol"><Zap size={18}/></div><div className="charger-main"><b>{item.connectorType}</b><span>{item.powerKw} kW · {item.powerKw >= 50 ? 'DC fast' : 'AC'} · {currentVehicle.connectorType === item.connectorType ? 'Compatible' : `Not compatible with ${currentVehicle.model}`}</span></div><div className="charger-rate"><b>EGP {item.pricePerKwh}</b><small>per kWh</small></div><span className={`charger-state ${item.online ? 'state-online' : 'state-offline'}`}><i/>{item.online ? 'Online' : 'Offline'}</span></button>)}
-      <div className="field-row"><label>Choose a date<input type="date" value={date} min={cairoDay()} onChange={(event) => { setDate(event.target.value); setSelected([]); setWaitlistCandidate(null) }}/></label><label>Your vehicle<select value={currentVehicle.id} onChange={(event) => { setVehicleId(event.target.value); setSelected([]) }}>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model}</option>)}</select></label></div>
-      <div className="slot-heading"><div><h3><CalendarDays size={15}/> Select a 30-minute slot</h3><p>Booked slots are locked. Select one to join its waitlist.</p></div><span className="slot-legend"><i/> Available <i className="legend-booked"/> Booked</span></div>
-      <div className="slot-grid">{slots.map((slot) => { const booked = charger ? locked(charger.id, slot) : false; const past = isPast(slot); return <div className="slot-wrap" key={slot}><button className={`time-slot ${selected.includes(slot) ? 'slot-selected' : ''} ${booked || past ? 'slot-booked' : ''}`} disabled={past} onClick={() => toggleSlot(slot)}><span>{slot}</span><small>{booked ? 'Join list' : past ? 'Passed' : selected.includes(slot) ? 'Selected' : 'Available'}</small></button></div>})}</div>
-      {waitlistCandidate && <div className="waitlist-prompt" role="status"><span>Someone just booked this slot — join the waitlist?</span><button className="small-action-button" onClick={() => void addWaitlist()}>Join waitlist</button><button className="quiet-button" onClick={() => setWaitlistCandidate(null)}>Dismiss</button></div>}
-    </section><aside className="panel booking-summary"><span className="eyebrow">BOOKING SUMMARY</span><h2>{selected.length ? `${selected.length} selected slot${selected.length > 1 ? 's' : ''}` : 'Your next charge'}</h2><div className="summary-facts"><span><MapPin size={14}/>{station.area}</span><span><Clock3 size={14}/>{selected.length ? `${selected[0]}${selected.length > 1 ? ` – ${selected[selected.length - 1]}` : ''}` : 'Choose a time slot'}</span><span><Zap size={14}/>{charger?.connectorType || 'Compatible connector'} · {charger?.powerKw || 0} kW</span></div><div className="summary-breakdown"><div className="summary-row"><span>Estimated energy</span><b>{Math.min(25 * selected.length, currentVehicle.batteryKwh * 0.8)} kWh</b></div><div className="summary-row"><span>Estimated total</span><b>EGP {Math.round(Math.min(25 * selected.length, currentVehicle.batteryKwh * 0.8) * (charger?.pricePerKwh || 0)).toLocaleString()}</b></div><div className="summary-row deposit-row"><span>Pay now · deposit</span><b>EGP {selected.length ? 50 : 0}</b></div><div className="summary-row"><span>Balance at charging</span><b>EGP {selected.length ? Math.max(0, Math.round(Math.min(25 * selected.length, currentVehicle.batteryKwh * 0.8) * (charger?.pricePerKwh || 0)) - 50) : 0}</b></div><label>Pay balance<select value={balance} onChange={(event) => setBalance(event.target.value as 'in_app' | 'at_station')}><option value="in_app">In the app</option><option value="at_station">At the station</option></select></label></div><button className="primary-button book-now-button" disabled={!selected.length || submitting} onClick={openCheckout}>Continue · EGP 50 deposit</button><p className="commission-note">Mock checkout only. Payments are recorded in your AUC EV booking history.</p></aside></div>
-    {checkout && <CheckoutDialog amount={50} title="Pay booking deposit" onClose={() => setCheckout(false)} onPaid={(paid) => void completePayment(paid)}/>}
+    {confirmed && <div className="confirmed-banner"><span className="confirmed-icon"><Check size={18}/></span><div><b>Booking confirmed</b><span>Reference {confirmed} · Deposit EGP {DEPOSIT} paid</span></div><button className="primary-button" onClick={() => router.push('/bookings')}>View booking</button></div>}
+    <div className="detail-columns"><section className="panel charger-panel">
+      <div className="section-heading"><div><h2>Choose a charger</h2><p>Matched against your {currentVehicle.make} {currentVehicle.model} ({currentVehicle.connectorType}).</p></div><span className="subtle-pill">{station.chargers.length} chargers</span></div>
+      <div className="charger-list">{station.chargers.map((item) => {
+        const fits = compatible(item.connectorType)
+        return <button key={item.id} disabled={!item.online} onClick={() => pickCharger(item.id)} className={`charger-option ${charger?.id === item.id ? 'charger-selected' : ''} ${!item.online ? 'disabled-option' : ''} ${fits ? 'is-compatible' : 'is-incompatible'}`}>
+          <div className="charger-symbol"><Zap size={18}/></div>
+          <div className="charger-main"><b>{item.connectorType} <small>{item.powerKw} kW · {item.powerKw >= 50 ? 'DC fast' : 'AC'}</small></b><span className={`fit-badge ${fits ? 'fit-yes' : 'fit-no'}`}>{fits ? <><CheckCircle2 size={12}/> Fits your car</> : <><AlertTriangle size={12}/> Not compatible</>}</span></div>
+          <div className="charger-rate"><b>EGP {item.pricePerKwh}</b><small>per kWh</small></div>
+          <span className={`charger-state ${item.online ? 'state-online' : 'state-offline'}`}><i/>{item.online ? 'Online' : 'Offline'}</span>
+        </button>
+      })}</div>
+      <div className="field-row"><label>Date<input type="date" value={date} min={today} onChange={(event) => { setDate(event.target.value); setSelected([]); setWaitlistCandidate(null) }}/></label><label>Your vehicle<select value={currentVehicle.id} onChange={(event) => pickVehicle(event.target.value)}>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model} · {vehicle.connectorType}</option>)}</select></label></div>
+      <div className="slot-heading"><div><h3><CalendarDays size={15}/> Pick up to 4 back-to-back slots</h3><p>Each slot is 30 minutes. Tap a booked slot to join its waitlist.</p></div><span className="slot-legend"><i/> Available <i className="legend-selected"/> Selected <i className="legend-booked"/> Booked</span></div>
+      <div className="slot-grid">{slots.map((slot) => { const booked = charger ? locked(charger.id, slot) : false; const past = isPast(slot); const isSelected = selected.includes(slot); return <button key={slot} className={`time-slot ${isSelected ? 'slot-selected' : ''} ${booked ? 'slot-booked' : ''} ${past ? 'slot-past' : ''}`} disabled={past || !chargerFits} aria-pressed={isSelected} onClick={() => toggleSlot(slot)}><span>{slot}</span><small>{booked ? 'Join list' : past ? 'Passed' : isSelected ? 'Selected' : 'Free'}</small></button>})}</div>
+      {!chargerFits && <p className="inline-warning"><AlertTriangle size={15}/> Select a charger that fits your {currentVehicle.model} to choose a time.</p>}
+      {waitlistCandidate && <div className="waitlist-prompt" role="status"><span><b>{waitlistCandidate.slot} is taken.</b> Join the waitlist and get it automatically if the driver doesn&apos;t show.</span><button className="primary-button" onClick={() => void addWaitlist()}>Join waitlist</button><button className="quiet-button" onClick={() => setWaitlistCandidate(null)}>Dismiss</button></div>}
+    </section>
+    <aside className="panel booking-summary">
+      <span className="eyebrow">BOOKING SUMMARY</span>
+      <h2>{selected.length ? `${selected.length * 30} min of charging` : 'Your next charge'}</h2>
+      <div className="summary-facts"><span><MapPin size={14}/>{station.name}</span><span><CalendarDays size={14}/>{date === today ? 'Today' : date}{range && ` · ${range}`}</span><span><Car size={14}/>{currentVehicle.make} {currentVehicle.model}</span><span><Zap size={14}/>{charger?.connectorType} · {charger?.powerKw} kW {chargerFits ? <em className="fit-yes-text">compatible</em> : <em className="fit-no-text">not compatible</em>}</span></div>
+      <div className="summary-breakdown">
+        <div className="summary-row"><span><BatteryCharging size={13}/> Estimated energy</span><b>{energy} kWh</b></div>
+        <div className="summary-row"><span><Clock3 size={13}/> Rate</span><b>EGP {charger?.pricePerKwh || 0}/kWh</b></div>
+        <div className="summary-row"><span>Estimated total</span><b>EGP {total.toLocaleString()}</b></div>
+        <div className="summary-row deposit-row"><span>Pay now · deposit</span><b>EGP {selected.length ? DEPOSIT : 0}</b></div>
+        <div className="summary-row"><span>Balance after charging</span><b>EGP {balanceDue.toLocaleString()}</b></div>
+        <div className="balance-toggle" role="radiogroup" aria-label="Pay the balance"><span>Pay the balance</span><div><button role="radio" aria-checked={balance === 'in_app'} className={balance === 'in_app' ? 'active' : ''} onClick={() => setBalance('in_app')}>In the app</button><button role="radio" aria-checked={balance === 'at_station'} className={balance === 'at_station' ? 'active' : ''} onClick={() => setBalance('at_station')}>At the station</button></div></div>
+      </div>
+      <button className="primary-button book-now-button" disabled={!selected.length || !chargerFits} onClick={openCheckout}>{selected.length ? `Pay EGP ${DEPOSIT} deposit` : 'Select a time slot'}</button>
+      <p className="commission-note">The deposit holds your slot. Arrive within 15 minutes of the start time or the slot is released to the waitlist.</p>
+    </aside></div>
+    {checkout && <CheckoutDialog amount={DEPOSIT} title="Pay booking deposit" subtitle={`${station.name} · ${date === today ? 'Today' : date}, ${range}`}
+      lineItems={[{ label: 'Charger', value: `${charger?.connectorType} · ${charger?.powerKw} kW` }, { label: 'Estimated total', value: `EGP ${total.toLocaleString()}` }, { label: 'Balance later', value: `EGP ${balanceDue.toLocaleString()} (${balance === 'in_app' ? 'in the app' : 'at the station'})` }]}
+      onClose={() => setCheckout(false)} onPaid={completePayment}/>}
   </>
 }
-

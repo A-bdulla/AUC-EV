@@ -13,3 +13,12 @@ export function cairoDay(date: Date = new Date()): string {
 export function cairoTime(date: Date = new Date()): string {
   return date.toLocaleTimeString('sv-SE', { timeZone: CAIRO, hour: '2-digit', minute: '2-digit', hour12: false })
 }
+
+/** Maps a checkout method label to the payments.method value stored in the database. */
+export function paymentMethod(method: string): 'card' | 'wallet' | 'instapay' | 'cash' {
+  const lower = method.toLowerCase()
+  if (lower.includes('instapay')) return 'instapay'
+  if (lower.includes('station')) return 'cash'
+  if (/(wallet|vodafone|orange|etisalat)/.test(lower)) return 'wallet'
+  return 'card'
+}

@@ -1,111 +1,164 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { BatteryCharging, CalendarDays, Car, Check, Clock3, Loader2, MapPin, Plug, Timer, X, Zap } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { useDemo } from '@/components/demo-provider'
+import { useToast } from '@/components/toaster'
 import CheckoutDialog, { type PaymentReceipt } from '@/components/checkout-dialog'
+import { paymentMethod } from '@/lib/utils'
 import { payBookingBalance, releaseNoShow, updateBooking, cancelBooking } from '@/lib/data'
-import { CalendarDays, CarFront, Check, Clock3, MapPin, X } from 'lucide-react'
+import type { Booking, BookingStatus } from '@/lib/mock-data'
 
 type BookingTab = 'Upcoming' | 'Active' | 'Past'
 const GRACE_MINUTES = 15
-function graceNote(date: string, slot: string, now: number) {
-  // Compare wall-clock time in Cairo, where slots are defined.
-  const cairoNow = Date.parse(new Date(now).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }).replace(' ', 'T') + 'Z')
-  const minutes = Math.floor((cairoNow - Date.parse(`${date}T${slot}:00Z`)) / 60000)
-  if (minutes < 0) {
-    const until = -minutes
-    return until > 180 ? '' : `Starts in ${until >= 60 ? `${Math.floor(until / 60)}h ${until % 60}m` : `${until} min`}`
-  }
-  if (minutes < GRACE_MINUTES) return `Arrive within ${GRACE_MINUTES - minutes} min or the slot is released`
-  return 'Grace period over · releasing slot…'
-}
-function paymentMethod(method: string): 'card' | 'wallet' | 'instapay' | 'cash' {
-  const lower = method.toLowerCase()
-  if (lower.includes('instapay')) return 'instapay'
-  if (lower.includes('wallet') || lower.includes('vodafone')) return 'wallet'
-  if (lower.includes('cash')) return 'cash'
-  return 'card'
+const PAST: BookingStatus[] = ['Completed', 'No-show – released', 'Cancelled']
+
+/** One reservation as the driver sees it: consecutive 30-minute rows that share a reference. */
+type Trip = { key: string; ref: string; rows: Booking[]; first: Booking; status: BookingStatus; date: string; start: string; end: string; kwh: number; total: number; deposit: number; due: number; paid: boolean; balanceMethod?: string | null }
+
+function endOf(slot: string) {
+  const [h, m] = slot.split(':').map(Number)
+  const minutes = h * 60 + m + 30
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 
-export default function BookingsPage({ notify }: { notify: (message: string) => void }) {
+function cairoMinutesSince(date: string, slot: string, now: number) {
+  const cairoNow = Date.parse(new Date(now).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }).replace(' ', 'T') + 'Z')
+  return Math.floor((cairoNow - Date.parse(`${date}T${slot}:00Z`)) / 60000)
+}
+
+function graceNote(date: string, slot: string, now: number) {
+  const minutes = cairoMinutesSince(date, slot, now)
+  if (minutes < 0) {
+    const until = -minutes
+    if (until > 24 * 60) return null
+    return { tone: 'calm', text: `Starts in ${until >= 60 ? `${Math.floor(until / 60)}h ${until % 60}m` : `${until} min`}` }
+  }
+  if (minutes < GRACE_MINUTES) return { tone: 'urgent', text: `Arrive within ${GRACE_MINUTES - minutes} min or the slot is released` }
+  return { tone: 'urgent', text: 'Grace period over · releasing slot…' }
+}
+
+function statusClass(status: string) { return `status-${status.toLowerCase().replaceAll(' ', '-').replace('–', '')}` }
+
+export default function BookingsPage(_props: { notify: (message: string) => void }) {
+  const router = useRouter()
   const { user } = useAuth()
-  const { bookings, stations, loading, refresh } = useDemo()
+  const toast = useToast()
+  const { bookings, stations, vehicles, loading, refresh } = useDemo()
   const [tab, setTab] = useState<BookingTab>('Upcoming')
-  const [paying, setPaying] = useState<{ id: string; amount: number } | null>(null)
-  const [receipt, setReceipt] = useState<PaymentReceipt | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
+  const [paying, setPaying] = useState<Trip | null>(null)
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [now, setNow] = useState(() => Date.now())
+  const [settled, setSettled] = useState(false)
+
   useEffect(() => {
-    // Tick the grace-period countdown and pick up auto-released reservations.
+    // Tick the grace countdown and pick up reservations the server released.
     const timer = window.setInterval(() => { setNow(Date.now()); void refresh() }, 20000)
     return () => window.clearInterval(timer)
   }, [refresh])
-  const mine = useMemo(() => bookings.filter((booking) => booking.userId === user?.id), [bookings, user?.id])
-  const visible = mine.filter((booking) => {
-    if (tab === 'Active') return booking.status === 'Checked-in' || booking.status === 'Charging'
-    if (tab === 'Past') return ['Completed', 'No-show – released', 'Cancelled'].includes(booking.status)
-    return booking.status === 'Reserved'
-  }).sort((a, b) => `${a.date}${a.slot}`.localeCompare(`${b.date}${b.slot}`))
 
-  async function simulateNoShow(id: string) {
-    setBusyId(id)
+  const trips = useMemo(() => {
+    const groups = new Map<string, Booking[]>()
+    for (const booking of bookings) {
+      if (booking.userId !== user?.id) continue
+      const key = `${booking.bookingRef || booking.id}|${booking.date}|${booking.chargerId}`
+      groups.set(key, [...(groups.get(key) || []), booking])
+    }
+    return [...groups.entries()].map(([key, rows]): Trip => {
+      rows.sort((a, b) => a.slot.localeCompare(b.slot))
+      const first = rows[0]
+      const live = rows.find((row) => !PAST.includes(row.status))
+      const total = rows.reduce((sum, row) => sum + row.total, 0)
+      const deposit = rows.reduce((sum, row) => sum + row.deposit, 0)
+      const paid = rows.every((row) => row.paidBalance)
+      return { key, ref: first.bookingRef || first.id.slice(0, 8), rows, first, status: (live || first).status, date: first.date, start: first.slot, end: endOf(rows[rows.length - 1].slot),
+        kwh: rows.reduce((sum, row) => sum + row.kwh, 0), total, deposit, due: paid ? 0 : Math.max(0, total - deposit), paid, balanceMethod: first.paymentMethod }
+    })
+  }, [bookings, user?.id])
+
+  const inTab = (trip: Trip, which: BookingTab) => which === 'Active' ? ['Checked-in', 'Charging'].includes(trip.status) : which === 'Past' ? PAST.includes(trip.status) : trip.status === 'Reserved'
+  const visible = trips.filter((trip) => inTab(trip, tab)).sort((a, b) => tab === 'Past' ? `${b.date}${b.start}`.localeCompare(`${a.date}${a.start}`) : `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`))
+
+  async function run(trip: Trip, action: () => Promise<unknown>, success: () => void, failure: string) {
+    setBusyKey(trip.key)
+    try { await action(); success(); void refresh() }
+    catch { toast.error(failure) }
+    finally { setBusyKey(null) }
+  }
+
+  const live = (trip: Trip) => trip.rows.filter((row) => !PAST.includes(row.status))
+
+  const checkIn = (trip: Trip) => run(trip, () => Promise.all(live(trip).map((row) => updateBooking(row.id, 'Checked-in'))),
+    () => toast.success('Checked in', { description: 'Plug in your car, then tap Start charging.' }), 'Could not check you in. Please try again.')
+  const start = (trip: Trip) => run(trip, () => Promise.all(live(trip).map((row) => updateBooking(row.id, 'Charging'))),
+    () => { toast.success('Charging started', { description: 'Tap Finish charging when you unplug to settle the balance.' }); setTab('Active') }, 'Could not start the session.')
+  const cancel = (trip: Trip) => run(trip, () => Promise.all(live(trip).map((row) => cancelBooking(row.id))),
+    () => toast.success('Booking cancelled', { description: 'The slot is free again for other drivers.' }), 'Could not cancel this booking.')
+  const noShow = (trip: Trip) => run(trip, async () => { for (const row of live(trip)) await releaseNoShow(row.id) },
+    () => toast.warning('Reservation released as a no-show', { description: 'The first driver on the waitlist was offered the slot.' }), 'Could not release this reservation.')
+
+  function finish(trip: Trip) {
+    if (trip.due > 0) { setPaying(trip); return }
+    void run(trip, () => Promise.all(live(trip).map((row) => updateBooking(row.id, 'Completed'))),
+      () => { toast.success('Session complete', { description: 'Nothing left to pay. See you next time!' }); setTab('Past') }, 'Could not complete the session.')
+  }
+
+  async function settle(trip: Trip, receipt: PaymentReceipt) {
+    const method = paymentMethod(receipt.method)
     try {
-      const promoted = await releaseNoShow(id)
-      await refresh()
-      notify(promoted ? 'No-show released. The first waitlisted driver was promoted.' : 'No-show released and the slot is available again.')
+      for (const row of trip.rows) if (!row.paidBalance) await payBookingBalance(row.id, user?.id || '', method)
     } catch {
-      notify('Could not release this reservation. It may no longer be active.')
-    } finally { setBusyId(null) }
-  }
-
-  async function updateStatus(id: string, status: 'Checked-in' | 'Charging' | 'Completed') {
-    setBusyId(id)
-    try {
-      await updateBooking(id, status)
-      await refresh()
-      notify(status === 'Checked-in' ? 'Checked in. Your reservation is ready.' : status === 'Charging' ? 'Charging session started.' : 'Session completed.')
-    } catch { notify('Could not update this booking status.') }
-    finally { setBusyId(null) }
-  }
-
-  async function cancel(id: string) {
-    setBusyId(id)
-    try {
-      await cancelBooking(id)
-      await refresh()
-      notify('Booking cancelled and the slot released.')
-    } catch { notify('Could not cancel this booking.') }
-    finally { setBusyId(null) }
-  }
-
-  async function completePayment(result: PaymentReceipt) {
-    if (!paying || !user) return
-    setBusyId(paying.id)
-    try {
-      const method = paymentMethod(result.method)
-      await payBookingBalance(paying.id, user.id, method)
-      setReceipt(result)
-      setPaying(null)
-      await refresh()
-      notify(`Balance payment recorded · ${result.reference}`)
-    } catch { notify('Could not record the balance payment. Please retry.') }
-    finally { setBusyId(null) }
+      throw new Error('We could not record the payment, so nothing was charged. Please try again.')
+    }
+    setSettled(true)
+    toast.success(method === 'cash' ? 'Cash payment confirmed' : 'Payment successful', { description: `EGP ${trip.due.toLocaleString()} · ${trip.ref} is complete.` })
+    void refresh()
   }
 
   if (loading) return <div className="owner-skeleton" aria-label="Loading bookings"><div/><div/><div/></div>
 
+  const counts = { Upcoming: 0, Active: 0, Past: 0 }
+  trips.forEach((trip) => { (['Upcoming', 'Active', 'Past'] as const).forEach((which) => { if (inTab(trip, which)) counts[which]++ }) })
+  const nextReserved = trips.filter((trip) => trip.status === 'Reserved').sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`))[0]
+
   return <>
-    <div className="page-heading-row"><div><div className="eyebrow">YOUR CHARGING ACTIVITY</div><h1>My <em>bookings.</em></h1><p className="page-subtitle">Manage reservations, check in and settle balances.</p></div><button className="outline-button" disabled={busyId !== null} onClick={() => { const next = mine.find((booking) => booking.status === 'Reserved'); if (next) void simulateNoShow(next.id); else notify('No reserved booking to simulate.') }}><Clock3 size={15}/> Simulate no-show</button></div>
-    <div className="booking-tabs">{(['Upcoming', 'Active', 'Past'] as const).map((item) => <button key={item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}<span>{mine.filter((booking) => item === 'Upcoming' ? booking.status === 'Reserved' : item === 'Active' ? booking.status === 'Checked-in' || booking.status === 'Charging' : ['Completed', 'No-show – released', 'Cancelled'].includes(booking.status)).length}</span></button>)}</div>
-    <div className="booking-list">{visible.map((booking) => {
-      const station = stations.find((item) => item.id === booking.stationId)
-      const charger = station?.chargers.find((item) => item.id === booking.chargerId)
-      const due = Math.max(0, booking.total - booking.deposit)
-      const upcoming = booking.status === 'Reserved'
-      return <article className="panel booking-card" key={booking.id}><div className="booking-card-main"><div className="booking-brand">{station?.brand.slice(0, 2).toUpperCase() || 'EV'}</div><div className="booking-summary"><div className="booking-title-row"><h2>{station?.name || 'Charging station'}</h2><span className={`status-chip status-${booking.status.toLowerCase().replaceAll(' ', '-').replace('–', '')}`}>{booking.status}</span>{booking.paidBalance && <span className="status-chip status-paid">Balance paid</span>}</div><p><MapPin size={14}/> {station?.address || 'Cairo'} · {charger?.connectorType || '—'} · {charger?.powerKw || 0} kW</p><div className="booking-details"><span><CalendarDays size={14}/> {booking.date}</span><span><Clock3 size={14}/> {booking.slot} · 30 min</span><span><CarFront size={14}/> {booking.kwh} kWh</span></div></div><div className="booking-price"><small>Estimated total</small><b>EGP {booking.total.toLocaleString()}</b><span>EGP {booking.deposit} deposit</span></div></div><div className="booking-card-footer"><span>{booking.bookingRef || booking.id}{upcoming && <small style={{ display: 'block', marginTop: 4, color: '#b4561a' }}>{graceNote(booking.date, booking.slot, now)}</small>}</span><div className="booking-actions">{upcoming && <><button className="outline-button" disabled={busyId === booking.id} onClick={() => void updateStatus(booking.id, 'Checked-in')}><Check size={14}/> I&apos;ve arrived</button><button className="quiet-button" disabled={busyId === booking.id} onClick={() => void cancel(booking.id)}><X size={14}/> Cancel</button><button className="danger-outline" disabled={busyId === booking.id} onClick={() => void simulateNoShow(booking.id)}>Simulate no-show</button></>}{booking.status === 'Checked-in' && <button className="primary-button" disabled={busyId === booking.id} onClick={() => void updateStatus(booking.id, 'Charging')}>Start charging</button>}{booking.status === 'Charging' && <button className="outline-button" disabled={busyId === booking.id} onClick={() => void updateStatus(booking.id, 'Completed')}>Finish charging</button>}{due > 0 && ['Completed', 'Charging'].includes(booking.status) && !booking.paidBalance && <button className="primary-button" onClick={() => setPaying({ id: booking.id, amount: due })}>Pay balance · EGP {due}</button>}</div></div></article>
-    })}{visible.length === 0 && <div className="panel empty-panel">No {tab.toLowerCase()} bookings yet. Find a charger to make your next reservation.</div>}</div>
-    {receipt && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReceipt(null) }}><section className="checkout-modal receipt-modal" role="dialog" aria-modal="true" aria-labelledby="receipt-heading"><div className="receipt-success"><span><Check size={22}/></span><div className="eyebrow">PAYMENT RECEIPT</div><h2 id="receipt-heading">Payment received</h2><p>Your mock payment is recorded.</p></div><div className="receipt-lines"><div><span>Amount</span><b>EGP {receipt.amount}</b></div><div><span>Method</span><b>{receipt.method}</b></div><div><span>Date</span><b>{receipt.date}</b></div><div><span>Reference</span><b>{receipt.reference}</b></div></div><button className="primary-button login-submit" onClick={() => setReceipt(null)}>Done</button></section></div>}
-    {paying && <CheckoutDialog amount={paying.amount} title="Pay booking balance" allowCash onClose={() => setPaying(null)} onPaid={(result) => void completePayment(result)}/>}
+    <div className="page-heading-row"><div><div className="eyebrow">YOUR CHARGING ACTIVITY</div><h1>My <em>bookings.</em></h1><p className="page-subtitle">Check in when you arrive, start charging, and pay the balance when you finish.</p></div>
+      <button className="outline-button" disabled={!nextReserved || busyKey !== null} title="Demo: release your next reservation as if you never arrived" onClick={() => nextReserved && void noShow(nextReserved)}><Timer size={15}/> Simulate no-show</button></div>
+    <div className="segmented" role="tablist">{(['Upcoming', 'Active', 'Past'] as const).map((item) => <button key={item} role="tab" aria-selected={tab === item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}<span>{counts[item]}</span></button>)}</div>
+    <div className="trip-list" key={tab}>{visible.slice(0, tab === 'Past' ? 40 : undefined).map((trip, index) => {
+      const station = stations.find((item) => item.id === trip.first.stationId)
+      const charger = station?.chargers.find((item) => item.id === trip.first.chargerId)
+      const vehicle = vehicles.find((item) => item.id === (trip.first as Booking & { vehicleId?: string | null }).vehicleId)
+      const busy = busyKey === trip.key
+      const grace = trip.status === 'Reserved' ? graceNote(trip.date, trip.start, now) : null
+      const day = new Date(`${trip.date}T12:00:00Z`)
+      return <article className={`panel trip-card trip-${trip.status === 'Charging' ? 'charging' : 'idle'}`} key={trip.key} style={{ ['--i' as string]: Math.min(index, 8) }}>
+        <div className="trip-date"><b>{day.getUTCDate()}</b><span>{day.toLocaleString('en', { month: 'short', timeZone: 'UTC' })}</span></div>
+        <div className="trip-main">
+          <div className="trip-title"><h2>{station?.name || 'Charging station'}</h2><span className={`status-chip ${statusClass(trip.status)}`}>{trip.status}</span>{trip.paid && trip.status === 'Completed' && <span className="status-chip status-paid"><Check size={11}/> Paid</span>}</div>
+          <div className="trip-meta"><span><Clock3 size={14}/> {trip.start} – {trip.end}</span><span><Plug size={14}/> {charger ? `${charger.connectorType} · ${charger.powerKw} kW` : '—'}</span><span><BatteryCharging size={14}/> {Math.round(trip.kwh)} kWh</span>{vehicle && <span><Car size={14}/> {vehicle.make} {vehicle.model}</span>}<span><MapPin size={14}/> {station?.area || 'Cairo'}</span></div>
+          {trip.status === 'Charging' && <div className="charge-progress" aria-label="Charging in progress"><i/><span><Zap size={13}/> Charging in progress</span></div>}
+          {grace && <p className={`grace-note grace-${grace.tone}`}><Timer size={13}/> {grace.text}</p>}
+          <span className="trip-ref">{trip.ref}{trip.rows.length > 1 ? ` · ${trip.rows.length} slots` : ''}</span>
+        </div>
+        <div className="trip-side">
+          <div className="trip-price"><small>{trip.status === 'Completed' ? 'Total' : 'Estimated total'}</small><b>EGP {trip.total.toLocaleString()}</b><span>{trip.deposit ? `EGP ${trip.deposit} deposit paid` : 'No deposit'}{trip.due > 0 && !PAST.includes(trip.status) ? ` · EGP ${trip.due.toLocaleString()} due` : ''}</span></div>
+          <div className="trip-actions">
+            {trip.status === 'Reserved' && <><button className="quiet-button" disabled={busy} onClick={() => void cancel(trip)}><X size={14}/> Cancel</button><button className="primary-button" disabled={busy} onClick={() => void checkIn(trip)}>{busy ? <Loader2 size={14} className="spin"/> : <Check size={14}/>} I&apos;ve arrived</button></>}
+            {trip.status === 'Checked-in' && <button className="primary-button" disabled={busy} onClick={() => void start(trip)}>{busy ? <Loader2 size={14} className="spin"/> : <Zap size={14}/>} Start charging</button>}
+            {trip.status === 'Charging' && <button className="primary-button finish-button" disabled={busy} onClick={() => finish(trip)}>{busy ? <Loader2 size={14} className="spin"/> : null}{trip.due > 0 ? `Finish & pay EGP ${trip.due.toLocaleString()}` : 'Finish charging'}</button>}
+            {trip.status === 'Completed' && trip.due > 0 && <button className="primary-button" onClick={() => setPaying(trip)}>Pay EGP {trip.due.toLocaleString()}</button>}
+          </div>
+        </div>
+      </article>
+    })}
+      {visible.length === 0 && <div className="panel empty-state"><CalendarDays size={28}/><h2>No {tab.toLowerCase()} bookings</h2><p>{tab === 'Active' ? 'Check in to a reservation when you arrive at the station.' : tab === 'Past' ? 'Finished and cancelled sessions will show up here.' : 'Find a compatible charger and reserve a slot in seconds.'}</p>{tab === 'Upcoming' && <button className="primary-button" onClick={() => router.push('/chargers')}><MapPin size={15}/> Find a charger</button>}</div>}
+      {tab === 'Past' && visible.length > 40 && <p className="list-footnote">Showing your 40 most recent sessions.</p>}
+    </div>
+    {paying && <CheckoutDialog amount={paying.due} title="Finish & pay" allowCash subtitle={`${stations.find((item) => item.id === paying.first.stationId)?.name || 'Charging session'} · ${paying.ref}`}
+      lineItems={[{ label: 'Energy delivered', value: `${Math.round(paying.kwh)} kWh` }, { label: 'Session total', value: `EGP ${paying.total.toLocaleString()}` }, { label: 'Deposit already paid', value: `− EGP ${paying.deposit}` }]}
+      onClose={() => { setPaying(null); if (settled) { setTab('Past'); setSettled(false) } }} onPaid={(receipt) => settle(paying, receipt)}/>}
   </>
 }

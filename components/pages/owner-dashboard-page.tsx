@@ -12,6 +12,11 @@ import { cairoDay } from '@/lib/utils'
 const money = (value: number) => `EGP ${Math.round(value).toLocaleString('en-EG')}`
 const dayKey = (date: Date) => cairoDay(date)
 
+function greeting() {
+  const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }))
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+}
+
 export default function OwnerDashboardPage({ notify }: { notify: (message: string) => void }) {
   const { user } = useAuth()
   const key = user ? `owner-data:${user.id}` : null
@@ -65,7 +70,7 @@ export default function OwnerDashboardPage({ notify }: { notify: (message: strin
   if (error) return <div className="data-error" role="alert">Could not load station analytics. Verify that your profile owns active stations and RLS permits owner reads.</div>
 
   return <>
-    <div className="page-heading-row"><div><div className="eyebrow"><span className="live-dot"/> PARTNER OVERVIEW</div><h1>Good morning, <em>{user?.name.split(' ')[0]}.</em></h1><p className="page-subtitle">Live performance from your registered charging locations.</p></div><span className="period-chip"><Radio size={14}/> Live · updates automatically</span></div>
+    <div className="page-heading-row"><div><div className="eyebrow"><span className="live-dot"/> PARTNER OVERVIEW</div><h1>{greeting()}, <em>{user?.name.split(' ')[0]}.</em></h1><p className="page-subtitle">Live performance from your registered charging locations.</p></div><span className="period-chip"><Radio size={14}/> Live · updates automatically</span></div>
     <div className="kpi-grid">
       <article className="panel kpi-card"><div className="kpi-top"><span>Today&apos;s bookings</span><CalendarCheck size={17}/></div><strong>{todayBookings.length}</strong><small>Across {data?.stations.length || 0} stations</small></article>
       <article className="panel kpi-card"><div className="kpi-top"><span>Gross charging · 30 days</span><CreditCard size={17}/></div><strong>{money(gross)}</strong><small>Settled charging payments</small></article>

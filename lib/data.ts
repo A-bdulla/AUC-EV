@@ -303,16 +303,11 @@ export async function recordPayment(input: {
   return data as DbPayment
 }
 
-export async function payBookingBalance(bookingId: string, payerId: string, method: DbPayment['method']) {
-  const client = db()
-  const { data: booking, error } = await client.from('bookings').select('id, station_id, total_egp, deposit_egp, balance_paid').eq('id', bookingId).single()
+export async function payBookingBalance(bookingId: string, _payerId: string, method: DbPayment['method']) {
+  // One database round trip: records the balance payment and completes the booking.
+  const { data, error } = await db().rpc('pay_booking_balance', { p_booking: bookingId, p_method: method })
   raise(error)
-  if (booking.balance_paid) throw new Error('This booking balance is already paid.')
-  const amount = Math.max(0, Number(booking.total_egp) - Number(booking.deposit_egp))
-  await recordPayment({ bookingId, stationId: booking.station_id, payerId, kind: 'balance', method, amountEgp: amount })
-  const { error: updateError } = await client.from('bookings').update({ balance_paid: true, status: 'Completed', balance_method: method === 'cash' ? 'at_station' : 'in_app' }).eq('id', bookingId)
-  raise(updateError)
-  return amount
+  return Number(data || 0)
 }
 
 export async function getMyVehicles(): Promise<Vehicle[]> {
