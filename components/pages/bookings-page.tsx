@@ -70,11 +70,14 @@ export default function BookingsPage(_props: { notify: (message: string) => void
       rows.sort((a, b) => a.slot.localeCompare(b.slot))
       const first = rows[0]
       const live = rows.find((row) => !PAST.includes(row.status))
-      const total = rows.reduce((sum, row) => sum + row.total, 0)
+      // Slots that were cancelled or released on their own are not billed.
+      const billable = rows.filter((row) => row.status !== 'Cancelled' && row.status !== 'No-show – released')
+      const billed = billable.length ? billable : rows
+      const total = billed.reduce((sum, row) => sum + row.total, 0)
       const deposit = rows.reduce((sum, row) => sum + row.deposit, 0)
-      const paid = rows.every((row) => row.paidBalance)
+      const paid = billed.every((row) => row.paidBalance)
       return { key, ref: first.bookingRef || first.id.slice(0, 8), rows, first, status: (live || first).status, date: first.date, start: first.slot, end: endOf(rows[rows.length - 1].slot),
-        kwh: rows.reduce((sum, row) => sum + row.kwh, 0), total, deposit, due: paid ? 0 : Math.max(0, total - deposit), paid, balanceMethod: first.paymentMethod }
+        kwh: billed.reduce((sum, row) => sum + row.kwh, 0), total, deposit, due: paid ? 0 : Math.max(0, total - deposit), paid, balanceMethod: first.paymentMethod }
     })
   }, [bookings, user?.id])
 
@@ -83,7 +86,7 @@ export default function BookingsPage(_props: { notify: (message: string) => void
 
   async function run(trip: Trip, action: () => Promise<unknown>, success: () => void, failure: string) {
     setBusyKey(trip.key)
-    try { await action(); success(); void refresh() }
+    try { await action(); await refresh(); success() }
     catch { toast.error(failure) }
     finally { setBusyKey(null) }
   }
@@ -91,13 +94,16 @@ export default function BookingsPage(_props: { notify: (message: string) => void
   const live = (trip: Trip) => trip.rows.filter((row) => !PAST.includes(row.status))
 
   const checkIn = (trip: Trip) => run(trip, () => Promise.all(live(trip).map((row) => updateBooking(row.id, 'Checked-in'))),
-    () => toast.success('Checked in', { description: 'Plug in your car, then tap Start charging.' }), 'Could not check you in. Please try again.')
+    () => { toast.success('Checked in', { description: 'Plug in your car, then tap Start charging.' }); setTab('Active') }, 'Could not check you in. Please try again.')
   const start = (trip: Trip) => run(trip, () => Promise.all(live(trip).map((row) => updateBooking(row.id, 'Charging'))),
     () => { toast.success('Charging started', { description: 'Tap Finish charging when you unplug to settle the balance.' }); setTab('Active') }, 'Could not start the session.')
   const cancel = (trip: Trip) => run(trip, () => Promise.all(live(trip).map((row) => cancelBooking(row.id))),
     () => toast.success('Booking cancelled', { description: 'The slot is free again for other drivers.' }), 'Could not cancel this booking.')
-  const noShow = (trip: Trip) => run(trip, async () => { for (const row of live(trip)) await releaseNoShow(row.id) },
-    () => toast.warning('Reservation released as a no-show', { description: 'The first driver on the waitlist was offered the slot.' }), 'Could not release this reservation.')
+  const noShow = (trip: Trip) => {
+    let promoted = false
+    return run(trip, async () => { for (const row of live(trip)) if (await releaseNoShow(row.id)) promoted = true },
+      () => toast.warning('Reservation released as a no-show', { description: promoted ? 'The first driver on the waitlist was given the slot.' : 'The slot is free again for other drivers.' }), 'Could not release this reservation.')
+  }
 
   function finish(trip: Trip) {
     if (trip.due > 0) { setPaying(trip); return }
@@ -108,7 +114,7 @@ export default function BookingsPage(_props: { notify: (message: string) => void
   async function settle(trip: Trip, receipt: PaymentReceipt) {
     const method = paymentMethod(receipt.method)
     try {
-      for (const row of trip.rows) if (!row.paidBalance) await payBookingBalance(row.id, user?.id || '', method)
+      for (const row of trip.rows) if (!row.paidBalance && row.status !== 'Cancelled' && row.status !== 'No-show – released') await payBookingBalance(row.id, user?.id || '', method)
     } catch {
       throw new Error('We could not record the payment, so nothing was charged. Please try again.')
     }

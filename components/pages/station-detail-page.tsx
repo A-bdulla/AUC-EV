@@ -126,10 +126,15 @@ export default function StationDetailPage(_props: { notify: (message: string) =>
   async function completePayment(paid: PaymentReceipt) {
     if (!station || !charger || !user || !currentVehicle) throw new Error('Your session expired. Please sign in again.')
     const reference = `AUC-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+    // Split energy and price across the slots so the rows add up exactly to what the summary showed.
+    const share = (amount: number, index: number) => {
+      const base = Math.floor(amount / selected.length)
+      return index === selected.length - 1 ? amount - base * (selected.length - 1) : base
+    }
     const inputs: BookingInput[] = selected.map((slot, index) => ({
       stationId: station.id, chargerId: charger.id, driverId: user.id, vehicleId: currentVehicle.id, date, slot,
-      kwh: Math.max(1, Math.round(energy / selected.length)),
-      totalEgp: Math.round(total / selected.length),
+      kwh: Math.max(1, share(energy, index)),
+      totalEgp: share(total, index),
       depositEgp: index === 0 ? DEPOSIT : 0,
       balanceMethod: balance, bookingRef: reference,
     }))
@@ -142,6 +147,7 @@ export default function StationDetailPage(_props: { notify: (message: string) =>
           const collided = selected.find((slot) => latest?.some((entry) => entry.chargerId === charger.id && entry.slot === slot)) || selected[0]
           setWaitlistCandidate({ chargerId: charger.id, date, slot: collided })
         })
+        setCheckout(false) // retrying can't succeed; close so the waitlist prompt is visible
         throw new Error('Another driver booked this slot a moment ago, so nothing was charged. You can join its waitlist.')
       }
       throw new Error('We could not create the booking, so nothing was charged. Please try again.')

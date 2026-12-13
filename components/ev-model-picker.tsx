@@ -67,7 +67,8 @@ export function scoreModel(query: string, model: EvModel) {
     else {
       // typo tolerance: compare against word prefixes of the same length
       const allowed = term.length <= 3 ? 0 : term.length <= 6 ? 1 : 2
-      const typo = Math.min(...words.map((word) => distance(term, word.slice(0, term.length))))
+      // compare against prefixes one shorter/longer too, so a missing or extra letter still matches
+      const typo = Math.min(...words.flatMap((word) => [-1, 0, 1].map((delta) => distance(term, word.slice(0, term.length + delta)))))
       if (typo <= allowed) best = 40 - typo * 10
     }
     if (!best) return 0
@@ -84,10 +85,11 @@ function highlight(text: string, query: string) {
   return <>{text.slice(0, index)}<mark>{text.slice(index, index + term.length)}</mark>{text.slice(index + term.length)}</>
 }
 
-export function EvModelSearch({ models, selected, onSelect, onOther, autoFocus }: {
+export function EvModelSearch({ models, selected, onSelect, onOther, onClear, autoFocus }: {
   models: EvModel[]
   selected: EvModel | null
   onSelect: (model: EvModel) => void
+  onClear?: () => void
   onOther: (query: string) => void
   autoFocus?: boolean
 }) {
@@ -113,7 +115,7 @@ export function EvModelSearch({ models, selected, onSelect, onOther, autoFocus }
   function choose(model: EvModel) { onSelect(model); setQuery(`${model.make} ${model.model}`); setOpen(false) }
 
   function onKeyDown(event: React.KeyboardEvent) {
-    if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); setActive((value) => Math.min(value + 1, results.length)) }
+    if (event.key === 'ArrowDown') { event.preventDefault(); if (!open) { setOpen(true); return } setActive((value) => Math.min(value + 1, results.length)) }
     else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((value) => Math.max(value - 1, 0)) }
     else if (event.key === 'Enter' && open) { event.preventDefault(); if (active < results.length) choose(results[active]); else { onOther(query); setOpen(false) } }
     else if (event.key === 'Escape') setOpen(false)
@@ -124,8 +126,8 @@ export function EvModelSearch({ models, selected, onSelect, onOther, autoFocus }
       <Search size={17}/>
       <input role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-label="Search your car model" autoFocus={autoFocus}
         value={query} placeholder="Start typing: Tesla, BYD Seal, MG4…" onFocus={() => setOpen(true)}
-        onChange={(event) => { setQuery(event.target.value); setOpen(true) }} onKeyDown={onKeyDown}/>
-      {query && <button type="button" className="ev-search-clear" aria-label="Clear search" onClick={() => { setQuery(''); setOpen(true) }}><X size={14}/></button>}
+        onChange={(event) => { setQuery(event.target.value); setOpen(true); if (selected) onClear?.() }} onKeyDown={onKeyDown}/>
+      {query && <button type="button" className="ev-search-clear" aria-label="Clear search" onClick={() => { setQuery(''); setOpen(true); if (selected) onClear?.() }}><X size={14}/></button>}
     </div>
     {open && <ul className="ev-search-list" id={listId} role="listbox">
       {results.map((model, index) => <li key={model.id} role="option" aria-selected={index === active} className={`${index === active ? 'active' : ''} ${selected?.id === model.id ? 'chosen' : ''}`}
@@ -145,6 +147,7 @@ export function EvModelSearch({ models, selected, onSelect, onOther, autoFocus }
 
 /** Full vehicle form body: catalog search, or manual entry, plus port and plate. Controlled. */
 export function VehicleFields({ models, draft, onChange, compact = false }: { models: EvModel[]; draft: VehicleDraft; onChange: (draft: VehicleDraft) => void; compact?: boolean }) {
+  const [batteryText, setBatteryText] = useState(draft.batteryKwh ? String(draft.batteryKwh) : '')
   const selected = models.find((model) => model.id === draft.modelId) || null
   const set = (patch: Partial<VehicleDraft>) => onChange({ ...draft, ...patch })
 
@@ -153,6 +156,7 @@ export function VehicleFields({ models, draft, onChange, compact = false }: { mo
       <label className="field-label">Your car</label>
       <EvModelSearch models={models} selected={selected} autoFocus={!compact}
         onSelect={(model) => set({ modelId: model.id, make: model.make, model: model.model, year: Number(model.year), batteryKwh: Number(model.battery_kwh), connectorType: model.connector_type })}
+        onClear={() => set({ modelId: null })}
         onOther={(query) => { const [make = '', ...rest] = query.trim().split(/\s+/); set({ mode: 'other', modelId: null, make: make ? make[0].toUpperCase() + make.slice(1) : '', model: rest.join(' '), batteryKwh: 0, year: new Date().getFullYear() }) }}/>
       {selected && <div className="ev-picked">
         <div><b>{selected.make} {selected.model}</b><span><BatteryCharging size={14}/> {Number(selected.battery_kwh)} kWh</span><span><Zap size={14}/> {draft.connectorType} port</span></div>
@@ -165,7 +169,7 @@ export function VehicleFields({ models, draft, onChange, compact = false }: { mo
         <label>Brand<input value={draft.make} onChange={(event) => set({ make: event.target.value })} placeholder="e.g. Jetour"/></label>
         <label>Model<input value={draft.model} onChange={(event) => set({ model: event.target.value })} placeholder="e.g. X70 EV"/></label>
         <label>Year<input inputMode="numeric" value={draft.year || ''} onChange={(event) => set({ year: Number(event.target.value.replace(/\D/g, '').slice(0, 4)) })} placeholder="2025"/></label>
-        <label>Battery (kWh, optional)<input inputMode="decimal" value={draft.batteryKwh || ''} onChange={(event) => set({ batteryKwh: Number(event.target.value.replace(/[^\d.]/g, '')) || 0 })} placeholder="60"/></label>
+        <label>Battery (kWh, optional)<input inputMode="decimal" value={batteryText} onChange={(event) => { const text = event.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 6); setBatteryText(text); set({ batteryKwh: Number(text) || 0 }) }} placeholder="60"/></label>
       </div>
       <span className="field-label">Which charger does it accept?</span>
       <div className="connector-tiles" role="radiogroup" aria-label="Charging port">
