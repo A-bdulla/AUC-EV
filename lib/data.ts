@@ -187,19 +187,33 @@ export async function getStations(options: { includeInactive?: boolean; ownerId?
   return rows.map((row: any) => toStation(row, chargerRows.filter((charger: any) => charger.station_id === row.id)))
 }
 
+/** Every active reservation on the network for one day, in a single request (no driver details). */
+export async function getNetworkBookedSlots(date: string): Promise<{ stationId: string; chargerId: string; slot: string; status: BookingStatus }[]> {
+  const { data, error } = await db().rpc('network_booked_slots', { p_date: date })
+  raise(error)
+  return (data || []).map((row: any) => ({ stationId: row.station_id, chargerId: row.charger_id, slot: row.slot, status: row.status }))
+}
+
+export function daysAgo(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() - days)
+  return date.toLocaleDateString('sv-SE', { timeZone: 'Africa/Cairo' })
+}
+
 export async function getBookedSlots(stationId: string, date: string): Promise<{ chargerId: string; slot: string; status: BookingStatus }[]> {
   const { data, error } = await db().rpc('booked_slots', { p_station: stationId, p_date: date })
   raise(error)
   return (data || []).map((row: any) => ({ chargerId: row.charger_id, slot: row.slot, status: row.status }))
 }
 
-export async function getBookings(): Promise<(Booking & { vehicleId?: string | null; bookedBy?: string | null })[]> {
-  const rows = await fetchAllRows((from, to) => db()
-    .from('bookings')
-    .select('id, booking_ref, station_id, charger_id, driver_id, vehicle_id, booked_by, date, slot, status, kwh, total_egp, deposit_egp, balance_paid, balance_method, created_at, updated_at')
-    .order('date', { ascending: false })
-    .order('slot', { ascending: false })
-    .range(from, to))
+export async function getBookings(options: { since?: string } = {}): Promise<(Booking & { vehicleId?: string | null; bookedBy?: string | null })[]> {
+  const rows = await fetchAllRows((from, to) => {
+    let query = db()
+      .from('bookings')
+      .select('id, booking_ref, station_id, charger_id, driver_id, vehicle_id, booked_by, date, slot, status, kwh, total_egp, deposit_egp, balance_paid, balance_method')
+    if (options.since) query = query.gte('date', options.since)
+    return query.order('date', { ascending: false }).order('slot', { ascending: false }).range(from, to)
+  })
   return rows.map(toBooking)
 }
 
@@ -342,12 +356,14 @@ export async function updateProfile(userId: string, patch: { full_name?: string;
   raise(error)
 }
 
-export async function getPayments(): Promise<DbPayment[]> {
-  return fetchAllRows((from, to) => db()
-    .from('payments')
-    .select('id, reference, booking_id, subscription_id, station_id, payer_id, kind, method, amount_egp, platform_fee_egp, owner_net_egp, created_at')
-    .order('created_at', { ascending: false })
-    .range(from, to))
+export async function getPayments(options: { since?: string } = {}): Promise<DbPayment[]> {
+  return fetchAllRows((from, to) => {
+    let query = db()
+      .from('payments')
+      .select('id, reference, booking_id, subscription_id, station_id, payer_id, kind, method, amount_egp, platform_fee_egp, owner_net_egp, created_at')
+    if (options.since) query = query.gte('created_at', options.since)
+    return query.order('created_at', { ascending: false }).range(from, to)
+  })
 }
 
 export async function getSubscriptions(): Promise<DbSubscription[]> {
@@ -477,9 +493,9 @@ export async function getAdminData() {
   const [stations, chargers, bookings, subscriptions, payments, profiles, plans, bookingCountResult] = await Promise.all([
     fetchAllRows((from, to) => client.from('stations').select('id, owner_id, name, brand, address, area, lat, lng, hours, status, created_at').order('created_at', { ascending: false }).range(from, to)),
     fetchAllRows((from, to) => client.from('chargers').select('id, station_id, connector_type, power_kw, price_per_kwh, online').range(from, to)),
-    fetchAllRows((from, to) => client.from('bookings').select('id, booking_ref, station_id, charger_id, driver_id, vehicle_id, booked_by, date, slot, status, kwh, total_egp, deposit_egp, balance_paid, balance_method, created_at').order('created_at', { ascending: false }).range(from, to)),
+    fetchAllRows((from, to) => client.from('bookings').select('id, booking_ref, station_id, charger_id, driver_id, vehicle_id, booked_by, date, slot, status, kwh, total_egp, deposit_egp, balance_paid, balance_method, created_at').gte('date', daysAgo(45)).order('created_at', { ascending: false }).range(from, to)),
     fetchAllRows((from, to) => client.from('subscriptions').select('id, station_id, plan_id, status, monthly_price_egp, started_at, renews_at').order('started_at', { ascending: false }).range(from, to)),
-    fetchAllRows((from, to) => client.from('payments').select('id, reference, booking_id, subscription_id, station_id, payer_id, kind, method, amount_egp, platform_fee_egp, owner_net_egp, created_at').order('created_at', { ascending: false }).range(from, to)),
+    fetchAllRows((from, to) => client.from('payments').select('id, reference, booking_id, subscription_id, station_id, payer_id, kind, method, amount_egp, platform_fee_egp, owner_net_egp, created_at').gte('created_at', daysAgo(45)).order('created_at', { ascending: false }).range(from, to)),
     fetchAllRows((from, to) => client.from('profiles').select('id, full_name, phone, email, role, created_at').order('created_at', { ascending: false }).range(from, to)),
     fetchAllRows<{ id: string; name: string; price_egp: number; description: string }>((from, to) => client.from('listing_plans').select('id, name, price_egp, description').range(from, to)), 
     client.from('bookings').select('id', { count: 'exact', head: true }),
@@ -500,8 +516,8 @@ export async function getOwnerData(ownerId: string) {
   const stations = await getStations({ includeInactive: true, ownerId })
   const stationIds = stations.map((station) => station.id)
   const [bookings, payments, waitlist, subscriptions, customers, staff] = await Promise.all([
-    getBookings(),
-    getPayments(),
+    getBookings({ since: daysAgo(35) }),
+    getPayments({ since: daysAgo(35) }),
     getWaitlist(),
     getSubscriptions(),
     getStationCustomers(stationIds),

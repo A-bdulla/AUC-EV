@@ -2,26 +2,30 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
+import { ScreenErrorBoundary } from '@/components/screen-error-boundary'
 import { usePathname, useRouter } from 'next/navigation'
 import useSWR from 'swr'
 import { Activity, BadgeHelp, BatteryCharging, Bell, CalendarDays, CarFront, ChevronDown, CircleHelp, Menu, Gauge, LogOut, MapPin, Settings, Users, Wallet, Zap, CreditCard, X } from 'lucide-react'
 import { AuthProvider, useAuth } from '@/components/auth-provider'
 import { DemoProvider, useDemo } from '@/components/demo-provider'
 import { useToast } from '@/components/toaster'
-import LoginPage from '@/components/pages/login-page'
-import FindChargersPage from '@/components/pages/find-chargers-page'
-import StationDetailPage from '@/components/pages/station-detail-page'
-import StationListingPage from '@/components/pages/station-listing-page'
-import BookingsPage from '@/components/pages/bookings-page'
-import VehiclesPage from '@/components/pages/vehicles-page'
-import SettingsPage from '@/components/pages/settings-page'
-import OwnerDashboardPage from '@/components/pages/owner-dashboard-page'
-import OwnerStationsPage from '@/components/pages/owner-stations-page'
-import OwnerRegisterPage from '@/components/pages/owner-register-page'
-import OwnerCustomersPage from '@/components/pages/owner-customers-page'
-import AdminPage from '@/components/pages/admin-page'
+const LoginPage = dynamic(() => import('@/components/pages/login-page'), { loading: ScreenLoading })
+const FindChargersPage = dynamic(() => import('@/components/pages/find-chargers-page'), { loading: ScreenLoading })
+const StationDetailPage = dynamic(() => import('@/components/pages/station-detail-page'), { loading: ScreenLoading })
+const StationListingPage = dynamic(() => import('@/components/pages/station-listing-page'), { loading: ScreenLoading })
+const BookingsPage = dynamic(() => import('@/components/pages/bookings-page'), { loading: ScreenLoading })
+const VehiclesPage = dynamic(() => import('@/components/pages/vehicles-page'), { loading: ScreenLoading })
+const SettingsPage = dynamic(() => import('@/components/pages/settings-page'), { loading: ScreenLoading })
+const OwnerDashboardPage = dynamic(() => import('@/components/pages/owner-dashboard-page'), { loading: ScreenLoading })
+const OwnerStationsPage = dynamic(() => import('@/components/pages/owner-stations-page'), { loading: ScreenLoading })
+const OwnerRegisterPage = dynamic(() => import('@/components/pages/owner-register-page'), { loading: ScreenLoading })
+const OwnerCustomersPage = dynamic(() => import('@/components/pages/owner-customers-page'), { loading: ScreenLoading })
+const AdminPage = dynamic(() => import('@/components/pages/admin-page'), { loading: ScreenLoading })
 import { getNotifications, markNotificationRead } from '@/lib/data'
 import { createClient } from '@/lib/supabase/client'
+
+function ScreenLoading() { return <div className="screen-loading" aria-label="Loading"><span/><span/><span/></div> }
 
 const driverLinks = [
   { href: '/chargers', label: 'Find chargers', icon: MapPin },
@@ -129,7 +133,7 @@ function Shell() {
       <div className="notification-wrap"><button className="icon-button notification-button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={showNotifications} onClick={() => { setShowNotifications(!showNotifications); setProfileMenu(false) }}><Bell size={17}/>{unread > 0 && <span className="notification-count">{unread > 9 ? '9+' : unread}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-head"><div><b>Notifications</b><small>{unread} unread</small></div><button className="icon-button" aria-label="Close notifications" onClick={() => setShowNotifications(false)}><X size={15}/></button></div><div className="notification-items">{notifications.length ? notifications.slice(0, 10).map((item) => <button key={item.id} className={`notification-item ${item.read ? '' : 'unread'}`} onClick={async () => { try { await markNotificationRead(item.id); await refreshNotifications() } catch { notify('Could not mark the notification as read.') } }}><span className="notification-item-icon"><Activity size={14}/></span><span><b>{item.message}</b><small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.read && <i/>}</button>) : <div className="notification-empty">You are all caught up.</div>}</div></div>}</div>
       <div className="user-menu-wrap top-user-menu"><button className="user-card" onClick={() => { setProfileMenu(!profileMenu); setShowNotifications(false) }}><span className="top-avatar">{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><span className="user-card-copy"><b>{user.name}</b><small>{user.email}</small></span><ChevronDown size={15}/></button>{profileMenu && <div className="user-menu"><button onClick={() => { setProfileMenu(false); router.push('/settings') }}><Settings size={15}/> Settings</button><button onClick={async () => { setProfileMenu(false); await logout().catch(() => undefined); window.location.assign('/login') }}><LogOut size={15}/> Sign out</button></div>}</div>
     </div></header>
-    <main className="page-content" key={path}>{workspace.error && <div className="data-error" role="alert">We could not load all workspace data. Check your Supabase connection and row-level security permissions.</div>}{content}</main>
+    <main className="page-content" key={path}>{workspace.error && <div className="data-error" role="alert">Some data didn&apos;t load. Check your connection; it retries automatically.</div>}<ScreenErrorBoundary resetKey={path}>{content}</ScreenErrorBoundary></main>
     <footer className="app-footer"><span><span className="live-dot"/> AUC EV charging network</span><span>Sample data · Real-time Supabase backend</span><span>© 2026 AUC EV</span></footer></div>
   </div>
 }

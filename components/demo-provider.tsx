@@ -32,25 +32,31 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
   const key = user ? `workspace:${user.id}:${user.role}` : null
   const { data: workspace, error, isLoading, mutate } = useSWR(key, async () => {
+    // Each role loads only what its screens use: admin analytics fetch their own data,
+    // owners need today's schedule onwards, drivers need their own history.
+    const role = user?.role
     const [stations, bookings, waitlist, vehicles] = await Promise.all([
-      data.getStations({ includeInactive: user?.role === 'owner' || user?.role === 'admin', ownerId: user?.role === 'owner' ? user.id : undefined }),
-      data.getBookings(),
-      data.getWaitlist(),
-      user?.role === 'driver' ? data.getMyVehicles() : Promise.resolve([]),
+      data.getStations({ includeInactive: role === 'owner' || role === 'admin', ownerId: role === 'owner' ? user!.id : undefined }),
+      role === 'admin' ? Promise.resolve([]) : data.getBookings(role === 'owner' ? { since: data.daysAgo(1) } : {}),
+      role === 'admin' ? Promise.resolve([]) : data.getWaitlist(),
+      role === 'driver' ? data.getMyVehicles() : Promise.resolve([]),
     ])
     return { stations, bookings, waitlist, vehicles }
-  }, { revalidateOnFocus: true, revalidateOnReconnect: true })
+  }, { revalidateOnFocus: false, revalidateOnReconnect: true, dedupingInterval: 4000, keepPreviousData: true })
 
   useEffect(() => {
     if (!user) return
     const client = createClient()
+    // Bursts of changes (e.g. a 4-slot booking) trigger one refetch, not one per row.
+    let timer = 0
+    const refetch = () => { window.clearTimeout(timer); timer = window.setTimeout(() => { void mutate() }, 600) }
     const channel = client.channel(`workspace-live-${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => { void mutate() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stations' }, () => { void mutate() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'waitlist_entries' }, () => { void mutate() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chargers' }, () => { void mutate() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, refetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stations' }, refetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'waitlist_entries' }, refetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chargers' }, refetch)
       .subscribe()
-    return () => { void client.removeChannel(channel) }
+    return () => { window.clearTimeout(timer); void client.removeChannel(channel) }
   }, [user?.id, mutate])
 
   const refresh = useCallback(() => mutate(), [mutate])

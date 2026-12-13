@@ -1,2 +1,2 @@
-import AppShell from '@/components/app-shell'
-export default function Home(){return <AppShell/>}
+// The app shell in app/layout.tsx renders every screen, so it stays mounted across navigation.
+export default function Home() { return null }

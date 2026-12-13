@@ -7,7 +7,7 @@ import { Activity, CarFront, LocateFixed, MapPin, Search, Zap } from 'lucide-rea
 import dynamic from 'next/dynamic'
 import { useDemo } from '@/components/demo-provider'
 import { useAuth } from '@/components/auth-provider'
-import { getBookedSlots } from '@/lib/data'
+import { getNetworkBookedSlots } from '@/lib/data'
 import { createClient } from '@/lib/supabase/client'
 import { cairoDay } from '@/lib/utils'
 
@@ -27,10 +27,7 @@ export default function FindChargersPage() {
   const [center, setCenter] = useState<[number, number]>(cairo)
   const today = cairoDay()
   const ids = stations.map((station) => station.id).join(',')
-  const { data: booked = [], mutate: refreshBooked } = useSWR(ids ? `network-slots:${ids}:${today}` : null, async () => {
-    const results = await Promise.all(stations.map((station) => getBookedSlots(station.id, today)))
-    return results.flatMap((slots, index) => slots.map((slot) => ({ ...slot, stationId: stations[index].id })))
-  }, { refreshInterval: 15000, revalidateOnFocus: true })
+  const { data: booked = [], mutate: refreshBooked } = useSWR(ids ? `network-slots:${today}` : null, () => getNetworkBookedSlots(today), { refreshInterval: 30000, revalidateOnFocus: false })
   const vehicle = vehicles.find((item) => item.id === vehicleId) || vehicles[0]
 
   useEffect(() => {
