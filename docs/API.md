@@ -12,6 +12,14 @@ AUC EV has no hand-written API server. The backend is **Supabase** (Postgres), w
 
 Every request needs the header `apikey: <publishable key>`. Requests after sign-in also send `Authorization: Bearer <access_token>`. **Row-level security** decides what each role sees: a driver sees their own bookings, an owner sees their stations' bookings, the admin sees everything.
 
+## Viewing the database (for the course instructor)
+Supabase access is by invitation, and we created one for **okandeel@aucegypt.edu**. If you would like to use a different email, let us know and we will add it.
+
+1. **Sign up** with that email: https://supabase.com/dashboard/sign-up
+2. **Open the project:** https://supabase.com/dashboard/project/gzaxvfvqvztqlevsytzr (if the project is not listed, accept the pending invitation at https://supabase.com/dashboard/organizations first)
+
+From there the Table Editor shows the tables and data, Authentication shows the users, and Database shows the policies and functions. The role is Developer (the lowest role on the free plan), so please look and do not edit.
+
 ## 1. Auth (Supabase Auth)
 | Method | Path | Purpose |
 |---|---|---|
