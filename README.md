@@ -17,6 +17,9 @@ Password for all three: `AucEv2026!`
 | Station owner | owner@aucev.demo |
 | Platform admin | admin@aucev.demo |
 
+## API
+Full reference: [docs/API.md](docs/API.md). Postman collection: [docs/AUC-EV.postman_collection.json](docs/AUC-EV.postman_collection.json).
+
 ## Run locally
 ```bash
 pnpm install

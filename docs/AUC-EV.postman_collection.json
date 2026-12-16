@@ -1,0 +1,536 @@
+{
+  "info": {
+    "name": "AUC EV API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Supabase REST, Auth and RPC endpoints used by AUC EV. Run 'Sign in' first."
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "https://gzaxvfvqvztqlevsytzr.supabase.co"
+    },
+    {
+      "key": "key",
+      "value": "sb_publishable_E0VOaFW_-vUr6Q62uuRSrA_8dOlyZon"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Sign in (driver demo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/auth/v1/token?grant_type=password",
+            "description": "Returns access_token. The test script stores it in {{token}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"driver@aucev.demo\",\n  \"password\": \"AucEv2026!\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Tables (REST)",
+      "item": [
+        {
+          "name": "List Stations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/stations?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Chargers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/chargers?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/bookings?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/payments?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/subscriptions?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Vehicles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/vehicles?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List EV models (catalog)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/ev_models?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Waitlist",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/waitlist_entries?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/notifications?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Station customers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/station_customers?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Station staff",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/station_staff?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        },
+        {
+          "name": "List Profiles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/profiles?select=*&limit=20",
+            "description": "Rows are filtered by row-level security for the signed-in role."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Writes",
+      "item": [
+        {
+          "name": "Create vehicle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/vehicles",
+            "description": "Plate number is required by the app.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"owner_id\": \"<your user id>\",\n  \"make\": \"BYD\",\n  \"model\": \"Atto 3\",\n  \"year\": 2024,\n  \"battery_kwh\": 60,\n  \"connector_type\": \"CCS2\",\n  \"plate\": \"ABC 1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/bookings",
+            "description": "A partial unique index rejects a second booking on the same charger and slot (409).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"station_id\": \"<station id>\",\n  \"charger_id\": \"<charger id>\",\n  \"date\": \"2026-12-20\",\n  \"slot\": \"10:00\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Functions (RPC)",
+      "item": [
+        {
+          "name": "booked_slots",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/rpc/booked_slots",
+            "description": "Taken slots for one station and day.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"p_station\": \"st-001\",\n  \"p_date\": \"2026-12-20\"\n}"
+            }
+          }
+        },
+        {
+          "name": "network_booked_slots",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/rpc/network_booked_slots",
+            "description": "Taken slots for every station on a day (one call for the chargers page).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"p_date\": \"2026-12-20\"\n}"
+            }
+          }
+        },
+        {
+          "name": "release_no_show",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/rpc/release_no_show",
+            "description": "Owner/admin: release a reservation as a no-show.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"p_booking\": \"<booking uuid>\"\n}"
+            }
+          }
+        },
+        {
+          "name": "release_expired_reservations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/rpc/release_expired_reservations",
+            "description": "Releases Reserved bookings 15 minutes past start. Also runs every minute via pg_cron.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "pay_booking_balance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{base}}/rest/v1/rpc/pay_booking_balance",
+            "description": "Mock payment of the remaining balance; marks the booking Completed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"p_booking\": \"<booking uuid>\",\n  \"p_method\": \"card\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. External: OpenStreetMap",
+      "item": [
+        {
+          "name": "OpenStreetMap tile (no key)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://tile.openstreetmap.org/12/2378/1613.png",
+            "description": "Public tile server, no key."
+          }
+        }
+      ]
+    }
+  ]
+}
