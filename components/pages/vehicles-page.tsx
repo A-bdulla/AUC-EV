@@ -60,7 +60,7 @@ export default function VehiclesPage(_props: { notify: (message: string) => void
         return <article className={`panel garage-card ${justAdded === vehicle.id ? 'is-new' : ''}`} key={vehicle.id} style={{ ['--i' as string]: index }}>
           <div className={`garage-art vehicle-color-${index % 4}`}><CarFront size={40}/><span>{vehicle.make.toUpperCase()}</span></div>
           <div className="garage-body">
-            <div className="garage-title"><h3>{vehicle.make} {vehicle.model}</h3><p>{vehicle.year} model{plate ? ` · ${plate}` : ''}</p></div>
+            <div className="garage-title"><h3>{vehicle.make} {vehicle.model}</h3><p>{vehicle.year} model{plate ? <> · <bdi dir="auto">{plate}</bdi></> : null}</p></div>
             <div className="garage-specs"><span><BatteryCharging size={15}/>{vehicle.batteryKwh} kWh</span><span className={`connector-chip connector-${vehicle.connectorType.replace(/[^a-z]/gi, '').toLowerCase()}`}><Zap size={13}/>{vehicle.connectorType}</span></div>
           </div>
           <button className="icon-button garage-remove" aria-label={`Remove ${vehicle.make} ${vehicle.model}`} disabled={removing === vehicle.id} onClick={() => void remove(vehicle.id, `${vehicle.make} ${vehicle.model}`)}>{removing === vehicle.id ? <Loader2 size={15} className="spin"/> : <Trash2 size={15}/>}</button>

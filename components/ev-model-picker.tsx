@@ -179,6 +179,6 @@ export function VehicleFields({ models, draft, onChange, compact = false }: { mo
         </button>)}
       </div>
     </>}
-    <label className="plate-field"><span>Plate number</span><input required aria-required="true" value={draft.plate} onChange={(event) => set({ plate: event.target.value })} placeholder="e.g. ب ج د 2814"/></label>
+    <label className="plate-field"><span>Plate number</span><input required aria-required="true" dir="auto" value={draft.plate} onChange={(event) => set({ plate: event.target.value })} placeholder="e.g. ب ج د 2814"/></label>
   </div>
 }

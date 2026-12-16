@@ -14,7 +14,7 @@ const dayKey = (date: Date) => cairoDay(date)
 
 function greeting() {
   const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }))
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  return hour < 5 ? 'Welcome back' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 }
 
 export default function OwnerDashboardPage({ notify }: { notify: (message: string) => void }) {
