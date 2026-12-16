@@ -194,6 +194,13 @@ export async function getNetworkBookedSlots(date: string): Promise<{ stationId: 
   return (data || []).map((row: any) => ({ stationId: row.station_id, chargerId: row.charger_id, slot: row.slot, status: row.status }))
 }
 
+/** Ids of stations on an active Premium plan (featured placement). Drivers can't read subscriptions, so this goes through an RPC. */
+export async function getFeaturedStationIds(): Promise<string[]> {
+  const { data, error } = await db().rpc('featured_station_ids')
+  raise(error)
+  return (data || []).map((row: any) => row.station_id)
+}
+
 export function daysAgo(days: number) {
   const date = new Date()
   date.setDate(date.getDate() - days)

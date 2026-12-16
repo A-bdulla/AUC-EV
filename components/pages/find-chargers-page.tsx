@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
-import { Activity, CarFront, LocateFixed, MapPin, Search, Zap } from 'lucide-react'
+import { Activity, CarFront, LocateFixed, MapPin, Search, Sparkles, Zap } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useDemo } from '@/components/demo-provider'
 import { useAuth } from '@/components/auth-provider'
-import { getNetworkBookedSlots } from '@/lib/data'
+import { getFeaturedStationIds, getNetworkBookedSlots } from '@/lib/data'
 import { createClient } from '@/lib/supabase/client'
 import { cairoDay } from '@/lib/utils'
 
@@ -28,6 +28,8 @@ export default function FindChargersPage() {
   const today = cairoDay()
   const ids = stations.map((station) => station.id).join(',')
   const { data: booked = [], mutate: refreshBooked } = useSWR(ids ? `network-slots:${today}` : null, () => getNetworkBookedSlots(today), { refreshInterval: 30000, revalidateOnFocus: false })
+  const { data: featuredIds = [] } = useSWR('featured-stations', getFeaturedStationIds, { revalidateOnFocus: false })
+  const featured = useMemo(() => new Set(featuredIds), [featuredIds])
   const vehicle = vehicles.find((item) => item.id === vehicleId) || vehicles[0]
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function FindChargersPage() {
     .filter((station) => !compatible || !vehicle || station.chargers.some((charger) => charger.online && charger.connectorType === vehicle?.connectorType))
     .filter((station) => speed === 'All speeds' || station.chargers.some((charger) => speed === 'DC fast' ? charger.powerKw >= 50 : charger.powerKw < 50))
     .filter((station) => !available || station.chargers.some((charger) => charger.online && !booked.some((entry) => entry.stationId === station.id && entry.chargerId === charger.id)))
-    .sort((a, b) => a.km - b.km), [stations, center, query, compatible, vehicle, speed, available, booked])
+    .sort((a, b) => Number(featured.has(b.id)) - Number(featured.has(a.id)) || a.km - b.km), [stations, center, query, compatible, vehicle, speed, available, booked, featured])
 
   function locate() {
     if (!navigator.geolocation) { setCenter(cairo); return }
@@ -58,14 +60,14 @@ export default function FindChargersPage() {
     <div className="page-heading-row"><div><div className="eyebrow"><span className="live-dot"/> CAIRO CHARGING NETWORK</div><h1>Find a charger</h1><p className="page-subtitle">{vehicle ? `Showing stations with a charger that fits your ${vehicle.make} ${vehicle.model}, nearest first.` : 'Charging stations at gas stations across Greater Cairo, nearest first.'}</p></div><button className="outline-button location-button" onClick={locate}><LocateFixed size={16}/> Use my location</button></div>
     <div className="discovery-toolbar"><div className="search-box"><Search size={17}/><input aria-label="Search stations" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by area, station or brand"/></div><div className="vehicle-select"><CarFront size={16}/><select aria-label="Select vehicle" value={vehicle?.id || ''} onChange={(event) => setVehicleId(event.target.value)}><option value="">Choose vehicle</option>{vehicles.map((item) => <option key={item.id} value={item.id}>{item.make} {item.model}</option>)}</select></div><button className={`filter-chip ${compatible ? 'chip-selected' : ''}`} onClick={() => setCompatible(!compatible)}>Compatible</button><select className="speed-select" aria-label="Charger speed" value={speed} onChange={(event) => setSpeed(event.target.value)}><option>All speeds</option><option>DC fast</option><option>AC</option></select><button className={`filter-chip ${available ? 'chip-selected' : ''}`} onClick={() => setAvailable(!available)}><Activity size={14}/> Available now</button></div>
     {!vehicles.length && <div className="add-car-banner"><CarFront size={20}/><div><b>Add your car to see compatible chargers</b><span>We match each charger&apos;s connector to your car&apos;s charging port.</span></div><button className="primary-button" onClick={() => router.push('/vehicles')}>Add my car</button></div>}
-    <div className="discovery-layout"><section className="station-results"><div className="results-header"><div><strong>{list.length} charging stations</strong><span> sorted by nearest</span></div></div><div className="station-list">{list.map((station, index) => {
+    <div className="discovery-layout"><section className="station-results"><div className="results-header"><div><strong>{list.length} charging stations</strong><span> {featured.size ? 'featured first, then nearest' : 'sorted by nearest'}</span></div></div><div className="station-list">{list.map((station, index) => {
       const fits = station.chargers.filter((charger) => !vehicle || charger.connectorType === vehicle.connectorType)
       const shown = compatible && vehicle ? fits : station.chargers
       const online = shown.filter((charger) => charger.online).length
       const types = [...new Set(station.chargers.map((charger) => charger.connectorType))]
       const fastest = Math.max(...shown.map((charger) => charger.powerKw), 0)
-      return <article className="station-card" key={station.id} role="button" tabIndex={0} style={{ ['--i' as string]: Math.min(index, 10) }} onClick={() => router.push(`/stations/${station.id}`)} onKeyDown={(event) => event.key === 'Enter' && router.push(`/stations/${station.id}`)}>
-        <div className="station-card-top"><div className="brand-avatar">{station.brand.slice(0, 2).toUpperCase()}</div><div className="station-card-title"><span>{station.brand} · {station.area}</span><h2>{station.name}</h2></div><span className="distance-badge">{station.km.toFixed(1)} km</span></div>
+      return <article className={`station-card${featured.has(station.id) ? ' station-featured' : ''}`} key={station.id} role="button" tabIndex={0} style={{ ['--i' as string]: Math.min(index, 10) }} onClick={() => router.push(`/stations/${station.id}`)} onKeyDown={(event) => event.key === 'Enter' && router.push(`/stations/${station.id}`)}>
+        <div className="station-card-top"><div className="brand-avatar">{station.brand.slice(0, 2).toUpperCase()}</div><div className="station-card-title"><span>{station.brand} · {station.area}</span><h2>{station.name}</h2>{featured.has(station.id) && <em className="featured-badge"><Sparkles size={12}/> Featured</em>}</div><span className="distance-badge">{station.km.toFixed(1)} km</span></div>
         <p className="station-address"><MapPin size={13}/>{station.address}</p>
         <div className="station-card-chips">{types.map((type) => <span key={type} className={`connector-chip ${vehicle && type === vehicle.connectorType ? '' : 'chip-muted'}`}>{type}{vehicle && type === vehicle.connectorType ? ' ✓' : ''}</span>)}</div>
         <div className="station-card-footer"><span className={`availability ${online ? 'available' : 'busy'}`}><i/>{online} of {shown.length} online</span><span><Zap size={13}/> Up to {fastest} kW</span><span className="station-price">from <b>EGP {shown.length ? Math.min(...shown.map((charger) => charger.pricePerKwh)) : '—'}</b>/kWh</span></div>

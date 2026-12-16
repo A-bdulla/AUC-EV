@@ -243,3 +243,7 @@
   .add-car-banner { flex-wrap: wrap } .add-car-banner .primary-button { width: 100% }
   .detail-hero { padding: 16px }
 }
+
+/* Premium listing: featured stations lead the list */
+.station-featured { border-color: color-mix(in srgb, var(--amber, #e8a317) 55%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber, #e8a317) 25%, transparent) }
+.featured-badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; width: fit-content; padding: 2px 8px; border-radius: 999px; font-style: normal; font-size: 11.5px; font-weight: 700; background: color-mix(in srgb, var(--amber, #e8a317) 20%, white); color: #7a4b00 }

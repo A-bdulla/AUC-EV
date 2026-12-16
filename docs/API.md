@@ -52,6 +52,7 @@ GET with `?select=*&column=eq.value&limit=N`; POST inserts; PATCH updates; DELET
 | `network_booked_slots` | `p_date` | Taken slots for all stations in one call |
 | `release_no_show` | `p_booking` | Owner/admin releases a no-show |
 | `release_expired_reservations` | none | Releases reservations 15 min past start; also runs every minute (pg_cron) |
+| `featured_station_ids` | none | Ids of stations on an active Premium plan; they get a Featured badge and are listed first |
 | `pay_booking_balance` | `p_booking`, `p_method` | Mock payment of the remaining balance, marks Completed |
 
 ## 4. Realtime
