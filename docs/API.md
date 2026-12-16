@@ -24,17 +24,18 @@ GET with `?select=*&column=eq.value&limit=N`; POST inserts; PATCH updates; DELET
 
 | Table | Content | Who can read |
 |---|---|---|
-| `stations` | Stations, location, status | everyone (active ones) |
+| `stations` | Stations, location, status | everyone |
 | `chargers` | Connector type, kW, price per kWh | everyone |
 | `bookings` | Reservations, status, slot, energy | driver (own), owner (own stations), admin |
 | `payments` | Deposit, balance, subscription payments, 10% platform fee | payer, owner (own stations), admin |
 | `subscriptions` | Station listing plans and status | owner (own), admin |
-| `vehicles` | Driver cars (plate required) | owner of the car |
+| `vehicles` | Driver cars (plate required) | the car's owner, and station owners |
 | `ev_models` | Catalog of 100 EV models sold in Egypt | everyone |
 | `waitlist_entries` | Waitlist for full slots | driver, owner |
 | `notifications` | In-app notifications | recipient |
 | `station_customers`, `station_staff` | Walk-in customers and staff | owner of the station |
-| `profiles` | Name, role | self, admin |
+| `profiles` | Name, role | any signed-in user |
+| `listing_plans` | Station listing plans (basic, premium) | everyone; only admin edits |
 
 ## 3. Database functions (RPC, POST `/rest/v1/rpc/<name>`)
 | Function | Arguments | Purpose |
