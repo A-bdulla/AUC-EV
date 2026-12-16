@@ -65,6 +65,10 @@ function Overview({ data }: { data: AdminData }) {
   const noShowRate = countedBookings ? (noShowCount / countedBookings) * 100 : 0
   const drivers = data.profiles.filter((profile) => profile.role === 'driver').length
   const owners = data.profiles.filter((profile) => profile.role === 'owner').length
+  const pastDueSubs = data.subscriptions.filter((subscription) => subscription.status === 'past_due').length
+  const cancelledSubs = data.subscriptions.filter((subscription) => subscription.status === 'cancelled').length
+  const subscribedStationIds = new Set(data.subscriptions.map((subscription) => subscription.station_id))
+  const noSubStations = data.stations.filter((station) => !subscribedStationIds.has(station.id)).length
   const subscriptionCoverage = data.stations.length ? Math.min(100, (activeSubscriptions.length / data.stations.length) * 100) : 0
   // group once by Cairo day (same result as filtering per day, without 30x re-parsing every payment)
   const paymentsByDay = new Map<string, DbPayment[]>()
@@ -123,7 +127,7 @@ function Overview({ data }: { data: AdminData }) {
         </div>
       </Metric>
       <Metric label="Bookings, last 30 days" value={recentBookings.length.toLocaleString()} note={`${noShowRate.toFixed(1)}% no-show rate`} icon={CalendarDays}/>
-      <Metric label="Active subscriptions" value={String(activeSubscriptions.length)} note={`${currency(mrr)} monthly recurring`} icon={ShieldCheck}>
+      <Metric label="Active subscriptions" value={String(activeSubscriptions.length)} note={`of ${data.stations.length} stations · ${currency(mrr)} monthly${pastDueSubs || cancelledSubs || noSubStations ? ` · ${[pastDueSubs && `${pastDueSubs} past due`, cancelledSubs && `${cancelledSubs} cancelled`, noSubStations && `${noSubStations} none`].filter(Boolean).join(', ')}` : ''}`} icon={ShieldCheck}>
         <div className="admin-meter" role="img" aria-label={`${subscriptionCoverage.toFixed(0)}% of stations subscribed`}><i style={{ width: `${subscriptionCoverage}%` }}/></div>
       </Metric>
       <div className="panel admin-kpi-strip">

@@ -32,6 +32,7 @@ export function draftProblem(draft: VehicleDraft): string {
     if (!draft.model.trim()) return 'Enter the car model.'
     if (!draft.year || draft.year < 2010 || draft.year > new Date().getFullYear() + 1) return 'Enter a valid model year.'
   }
+  if (draft.plate.trim().length < 3) return 'Enter your plate number.'
   return ''
 }
 
@@ -178,6 +179,6 @@ export function VehicleFields({ models, draft, onChange, compact = false }: { mo
         </button>)}
       </div>
     </>}
-    <label className="plate-field"><span>Plate number <small>(optional)</small></span><input value={draft.plate} onChange={(event) => set({ plate: event.target.value })} placeholder="e.g. ب ج د 2814"/></label>
+    <label className="plate-field"><span>Plate number</span><input required aria-required="true" value={draft.plate} onChange={(event) => set({ plate: event.target.value })} placeholder="e.g. ب ج د 2814"/></label>
   </div>
 }
