@@ -18,6 +18,8 @@ Supabase access is by invitation, and we created one for **okandeel@aucegypt.edu
 1. **Sign up** with that email: https://supabase.com/dashboard/sign-up
 2. **Open the project:** https://supabase.com/dashboard/project/gzaxvfvqvztqlevsytzr (if the project is not listed, accept the pending invitation at https://supabase.com/dashboard/organizations first)
 
+**Downloaded copy:** a snapshot of the database is also saved in this repository under [`data-export/`](../data-export) (CSV files and `schema.sql`, exported 2026-12-16). It is a copy at that moment, so anything added later appears only in the live app, the API and the Supabase project above. Tables with personal details are left out of the public copy.
+
 From there the Table Editor shows the tables and data, Authentication shows the users, and Database shows the policies and functions. The role is Developer (the lowest role on the free plan), so please look and do not edit.
 
 ## 1. Auth (Supabase Auth)

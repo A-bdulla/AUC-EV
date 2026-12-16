@@ -1,0 +1,16 @@
+﻿id,owner_id,name,brand,address,area,lat,lng,hours,status,created_at
+st-1,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Wataniya New Cairo 1,Wataniya,"Ring Road, New Cairo, Cairo",New Cairo,30.025,31.493,Open 24 hours,active,2026-05-25T16:35:09.261751+00:00
+st-2,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,TotalEnergies 5th Settlement 2,TotalEnergies,"Road 90, 5th Settlement, Cairo",5th Settlement,30.006,31.432,Open 24 hours,active,2026-06-04T16:35:09.261751+00:00
+st-3,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Mobil Maadi 3,Mobil,"Ring Road, Maadi, Cairo",Maadi,29.966,31.275,Open 24 hours,active,2026-06-14T16:35:09.261751+00:00
+st-4,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Shell Heliopolis 4,Shell,"Road 90, Heliopolis, Cairo",Heliopolis,30.091,31.338,Open 24 hours,active,2026-06-24T16:35:09.261751+00:00
+st-5,bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,Emarat Misr Nasr City 5,Emarat Misr,"Ring Road, Nasr City, Cairo",Nasr City,30.062,31.337,Open 24 hours,active,2026-07-04T16:35:09.261751+00:00
+st-6,cccccccc-cccc-4ccc-8ccc-cccccccccccc,ChillOut Sheikh Zayed 6,ChillOut,"Road 90, Sheikh Zayed, Cairo",Sheikh Zayed,30.041,30.978,Open 24 hours,active,2026-07-14T16:35:09.261751+00:00
+st-7,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Misr Petroleum 6th of October 7,Misr Petroleum,"Ring Road, 6th of October, Cairo",6th of October,29.976,30.937,Open 24 hours,active,2026-07-24T16:35:09.261751+00:00
+st-8,bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,Wataniya New Capital 8,Wataniya,"Road 90, New Capital, Cairo",New Capital,30.014,31.744,Open 24 hours,active,2026-08-03T16:35:09.261751+00:00
+st-9,cccccccc-cccc-4ccc-8ccc-cccccccccccc,TotalEnergies Cairo–Alex Desert Road 9,TotalEnergies,"Ring Road, Cairo–Alex Desert Road, Cairo",Cairo–Alex Desert Road,30.081,30.802,06:00 – 00:00,active,2026-08-13T16:35:09.261751+00:00
+st-10,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Mobil Cairo–Alex Desert Road 10,Mobil,"Road 90, Cairo–Alex Desert Road, Cairo",Cairo–Alex Desert Road,30.185,30.672,06:00 – 00:00,active,2026-08-23T16:35:09.261751+00:00
+st-11,bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,Shell Ain Sokhna Road 11,Shell,"Ring Road, Ain Sokhna Road, Cairo",Ain Sokhna Road,29.846,31.663,06:00 – 00:00,active,2026-09-02T16:35:09.261751+00:00
+st-12,cccccccc-cccc-4ccc-8ccc-cccccccccccc,ChillOut Ain Sokhna Road 12,ChillOut,"Road 90, Ain Sokhna Road, Cairo",Ain Sokhna Road,29.691,31.797,06:00 – 00:00,active,2026-09-12T16:35:09.261751+00:00
+st-13,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Mobil New Cairo 13,Mobil,"Ring Road, New Cairo, Cairo",New Cairo,30.044,31.47,Open 24 hours,active,2026-09-22T16:35:09.261751+00:00
+st-14,bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,Wataniya Maadi 14,Wataniya,"Road 90, Maadi, Cairo",Maadi,29.983,31.301,Open 24 hours,active,2026-10-02T16:35:09.261751+00:00
+st-15,cccccccc-cccc-4ccc-8ccc-cccccccccccc,TotalEnergies Nasr City 15,TotalEnergies,"Ring Road, Nasr City, Cairo",Nasr City,30.055,31.365,Open 24 hours,active,2026-10-12T16:35:09.261751+00:00
