@@ -198,7 +198,7 @@ function Stations({ data, notify, refresh }: { data: AdminData; notify: (message
     try {
       await updateStationStatus(station.id, status)
       await refresh()
-      notify(`${station.name} ${status === 'active' ? 'approved/reactivated' : 'suspended'}.`)
+      notify(status === 'active' ? `${station.name} ${station.status === 'pending' ? 'approved' : 'reactivated'}.` : station.status === 'pending' ? `${station.name} rejected. The owner has been notified.` : `${station.name} suspended.`)
     } catch {
       notify('Could not update station status. Check your admin permissions and retry.')
     } finally {
@@ -225,7 +225,7 @@ function Stations({ data, notify, refresh }: { data: AdminData; notify: (message
           <td className="admin-plan-cell"><span className={plan ? '' : 'admin-muted'}>{plan?.name || 'No plan'}</span><small className={`admin-sub-state sub-${subscription?.status || 'none'}`}><i/>{subscription ? subscription.status.replace('_', ' ') : 'Not subscribed'}</small></td>
           <td className="num">{bookings.length}</td>
           <td className="num">{currency(revenue)}</td>
-          <td className="actions"><div className="admin-row-actions"><span className={`status-chip status-${station.status}`}>{station.status}</span>{station.status === 'pending' ? <button className="small-action-button" disabled={saving === station.id} onClick={() => changeStatus(station, 'active')}>Approve</button> : station.status === 'active' ? <button className="small-action-button danger" disabled={saving === station.id} onClick={() => changeStatus(station, 'suspended')}>Suspend</button> : <button className="small-action-button" disabled={saving === station.id} onClick={() => changeStatus(station, 'active')}>Reactivate</button>}</div></td>
+          <td className="actions"><div className="admin-row-actions"><span className={`status-chip status-${station.status}`}>{station.status}</span>{station.status === 'pending' ? <><button className="small-action-button" disabled={saving === station.id} onClick={() => changeStatus(station, 'active')}>Approve</button><button className="small-action-button danger" disabled={saving === station.id} onClick={() => changeStatus(station, 'suspended')}>Reject</button></> : station.status === 'active' ? <button className="small-action-button danger" disabled={saving === station.id} onClick={() => changeStatus(station, 'suspended')}>Suspend</button> : <button className="small-action-button" disabled={saving === station.id} onClick={() => changeStatus(station, 'active')}>Reactivate</button>}</div></td>
         </tr>
       })}</tbody></table>{stations.length === 0 && <EmptyState label="No stations match this search."/>}</div>
     </section>
