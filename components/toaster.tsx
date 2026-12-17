@@ -25,7 +25,7 @@ const labels: Record<ToastKind, string> = { success: 'Done', error: 'Something w
 export function inferKind(message: string): ToastKind {
   const text = message.toLowerCase()
   if (/(could not|couldn't|failed|declined|error|unable|not allowed|invalid)/.test(text)) return 'error'
-  if (/(not compatible|incompatible|keep at least|choose|select|enter |already|offline|grace period|released)/.test(text)) return 'warning'
+  if (/(not compatible|incompatible|out of order|keep at least|choose|select|enter |already|offline|grace period|released)/.test(text)) return 'warning'
   if (/(confirmed|saved|paid|recorded|completed|joined|approved|added|removed|started|checked in|updated|registered|welcome|cancelled)/.test(text)) return 'success'
   return 'info'
 }

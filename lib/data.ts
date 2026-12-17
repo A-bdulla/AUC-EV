@@ -448,6 +448,11 @@ export async function updateChargerPrice(chargerId: string, pricePerKwh: number)
   raise(error)
 }
 
+export async function setChargerOnline(chargerId: string, online: boolean) {
+  const { error } = await db().from('chargers').update({ online }).eq('id', chargerId)
+  raise(error)
+}
+
 export async function addWalkInCustomer(input: Omit<WalkInCustomer, 'id' | 'created_at'>) {
   const { data, error } = await db()
     .from('station_customers')

@@ -27,7 +27,7 @@ export default function StationListingPage() {
     <section className="panel listing-panel">
       <div className="section-heading"><div><h2>Chargers</h2><p>How drivers see this listing.</p></div><span className="subtle-pill"><Zap size={13}/> {station.chargers.length} chargers</span></div>
       <div className="table-scroll"><table><thead><tr><th>Charger</th><th>Connector</th><th className="num">Power</th><th className="num">Price</th><th>Status</th></tr></thead><tbody>
-        {station.chargers.map((charger, index) => <tr key={charger.id}><td><b>Charger {index + 1}</b></td><td>{charger.connectorType}</td><td className="num">{charger.powerKw} kW</td><td className="num">EGP {charger.pricePerKwh} per kWh</td><td><span className={`charger-state ${charger.online ? 'state-online' : 'state-offline'}`}><i/>{charger.online ? 'Online' : 'Offline'}</span></td></tr>)}
+        {station.chargers.map((charger, index) => <tr key={charger.id}><td><b>Charger {index + 1}</b></td><td>{charger.connectorType}</td><td className="num">{charger.powerKw} kW</td><td className="num">EGP {charger.pricePerKwh} per kWh</td><td><span className={`charger-state ${charger.online ? 'state-online' : 'state-offline'}`}><i/>{charger.online ? 'Online' : 'Out of order'}</span></td></tr>)}
       </tbody></table></div>
       <div className={`owner-station-live ${live ? 'is-live' : 'is-pending'}`}><Radio size={14}/><span>{live ? 'Live on the driver network' : 'Pending approval by AUC EV admin'}</span></div>
     </section>

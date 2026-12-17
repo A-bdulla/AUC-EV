@@ -376,3 +376,8 @@ input::placeholder { color: #9aabba; font-weight: 400 }
 .table-scroll { position: relative }
 /* keep Leaflet's own z-indexes (up to 1000) inside the map, below the sticky top bar */
 .map-panel, .leaflet-container { isolation: isolate }
+
+/* Out of order controls (owner) */
+.service-cell { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.service-toggle { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line, #d9e0e4); background: transparent; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .78rem; cursor: pointer; color: inherit }
+.service-toggle:hover { background: rgba(0,0,0,.04) }

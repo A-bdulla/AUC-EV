@@ -79,7 +79,7 @@ export default function StationDetailPage(_props: { notify: (message: string) =>
     const next = station?.chargers.find((item) => item.id === id)
     if (!next || !currentVehicle) return
     setChargerId(id); setSelected([])
-    if (!next.online) { toast.warning('This charger is offline', { description: 'Pick another charger at this station.' }); return }
+    if (!next.online) { toast.warning('This charger is out of order', { description: 'The station owner has taken it out of service. Pick another charger.' }); return }
     if (compatible(next.connectorType)) toast.success('Compatible charger selected', { description: `${next.connectorType} · ${next.powerKw} kW fits your ${currentVehicle.make} ${currentVehicle.model}.` })
     else toast.warning('Not compatible with your car', { description: `This is a ${next.connectorType} charger; your ${currentVehicle.model} needs ${currentVehicle.connectorType}.` })
   }
@@ -150,6 +150,7 @@ export default function StationDetailPage(_props: { notify: (message: string) =>
         setCheckout(false) // retrying can't succeed; close so the waitlist prompt is visible
         throw new Error('Another driver booked this slot a moment ago, so nothing was charged. You can join its waitlist.')
       }
+      if ((error as Error & { code?: string }).code === 'EV001') throw new Error('This charger was just marked out of order, so nothing was charged. Pick another charger.')
       throw new Error('We could not create the booking, so nothing was charged. Please try again.')
     }
     try {
@@ -182,7 +183,7 @@ export default function StationDetailPage(_props: { notify: (message: string) =>
           <div className="charger-symbol"><Zap size={18}/></div>
           <div className="charger-main"><b>{item.connectorType} <small>{item.powerKw} kW · {item.powerKw >= 50 ? 'DC fast' : 'AC'}</small></b><span className={`fit-badge ${fits ? 'fit-yes' : 'fit-no'}`}>{fits ? <><CheckCircle2 size={12}/> Fits your car</> : <><AlertTriangle size={12}/> Not compatible</>}</span></div>
           <div className="charger-rate"><b>EGP {item.pricePerKwh}</b><small>per kWh</small></div>
-          <span className={`charger-state ${item.online ? 'state-online' : 'state-offline'}`}><i/>{item.online ? 'Online' : 'Offline'}</span>
+          <span className={`charger-state ${item.online ? 'state-online' : 'state-offline'}`}><i/>{item.online ? 'Online' : 'Out of order'}</span>
         </button>
       })}</div>
       <div className="field-row"><label>Date<input type="date" value={date} min={today} onChange={(event) => { setDate(event.target.value); setSelected([]); setWaitlistCandidate(null) }}/></label><label>Your vehicle<select value={currentVehicle.id} onChange={(event) => pickVehicle(event.target.value)}>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model} · {vehicle.connectorType}</option>)}</select></label></div>
@@ -198,7 +199,7 @@ export default function StationDetailPage(_props: { notify: (message: string) =>
           return <button key={slot} className={`time-slot ${isSelected ? `slot-selected ${edge}` : ''} ${booked ? 'slot-booked' : ''} ${past ? 'slot-past' : ''}`} disabled={past || !chargerFits} aria-pressed={isSelected} aria-label={`${slot}${booked ? ', booked, join waitlist' : past ? ', passed' : isSelected ? ', selected' : ', free'}`} onClick={() => toggleSlot(slot)}><span>{slot}</span><small>{booked ? 'Waitlist' : past ? 'Passed' : isSelected ? 'Yours' : 'Free'}</small></button>
         })}</div>
       </div>)}</div>
-      {!chargerFits && <p className="inline-warning"><AlertTriangle size={15}/> Select a charger that fits your {currentVehicle.model} to choose a time.</p>}
+      {!chargerFits && <p className="inline-warning"><AlertTriangle size={15}/> {charger && !charger.online ? 'This charger is out of order. Pick another one to choose a time.' : <>Select a charger that fits your {currentVehicle.model} to choose a time.</>}</p>}
       {waitlistCandidate && <div className="waitlist-prompt" role="status"><span><b>{waitlistCandidate.slot} is taken.</b> Join the waitlist and get it automatically if the driver doesn&apos;t show.</span><button className="primary-button" onClick={() => void addWaitlist()}>Join waitlist</button><button className="quiet-button" onClick={() => setWaitlistCandidate(null)}>Dismiss</button></div>}
     </section>
     <aside className="panel booking-summary">
